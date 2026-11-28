@@ -82,9 +82,14 @@ def check_trip_table(df: pd.DataFrame, name: str = "trip table") -> None:
     scope = df["in_main_scope"].astype("boolean")
     if scope.isna().any() or (scope != (df["mode_group"] != "other")).any():
         problems.append("in_main_scope must be True exactly when mode_group is not 'other'")
+    # STRTTIME = -9 gives an empty departure_minute; allowed only for trips with no observed
+    # duration, so every modelling row still has a departure time.
     minute = df["departure_minute"]
-    if minute.isna().any() or (minute < 0).any() or (minute > 1439).any() or (minute % 1 != 0).any():
+    known = minute.dropna()
+    if (known < 0).any() or (known > 1439).any() or (known % 1 != 0).any():
         problems.append("departure_minute must be an integer from 0 to 1439")
+    if (minute.isna() & duration.notna()).any():
+        problems.append("departure_minute may be empty only when duration_min is also empty")
     if df[WEIGHT].isna().any() or (df[WEIGHT] <= 0).any():
         problems.append("trip_weight must be greater than 0")
     _raise_if(problems, name)
