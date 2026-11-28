@@ -4,7 +4,7 @@
 Test) where each row is one trip with the target and the predictors, in the format of
 `CONTRACT.md`, section 4.
 
-**Why it matters:** Galvin and Anthony use your tables. If a filter or the split is
+**Why it matters:** Anthony and Galvin use your tables. If a filter or the split is
 different from the EDA, every later result is about a different sample.
 
 ## You own

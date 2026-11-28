@@ -1,51 +1,50 @@
-# Galvin — prediction methods
+# Galvin — validation, scoring and final check
 
-**Your part in one sentence:** write the methods that predict how many minutes a trip
-takes, and produce one honest (out-of-fold) prediction per trip and method, in the format
-of `CONTRACT.md`, section 6.
+**Your part in one sentence:** make the testing fair (folds by household), score every
+method with the same fixed metrics, and run the single final check on Test.
 
-**Why it matters:** these predictions answer the research question: do the predictors help
-compared with always guessing the median?
+**Why it matters:** a method can look good only because it was scored on households it
+had already seen. Your checks make the comparison honest.
 
 ## You own
 
-`src/models.py` (function `predict_out_of_fold()`).
+`src/validation.py` (`make_folds()`) and `src/evaluate.py` (`score()`).
 
 ## Already done for you
 
-- `python -m src.make_fixture` creates fake Train data **and fake folds**, so you can start
-  now. Run your script with `python -m src.models --fixture`.
-- `contract.load_modelling_table()` gives the rows to model; `contract.PREDICTORS` lists the
-  predictors; `contract.check_predictions()` checks your output.
+- `python -m src.make_fixture` creates fake Train data and **fake predictions** from two
+  fake models, so you can build and test both scripts now
+  (`python -m src.validation --fixture`, `python -m src.evaluate --fixture`).
+- `contract.check_folds()` and `contract.check_predictions()` check the formats.
+- The metrics are fixed in `CONTRACT.md`, section 7 (primary: unweighted MAE).
 
 ## Steps (one at a time, with your AI assistant)
 
-1. **Baseline (required).** For each fold: take the median `duration_min` of the other four
-   folds, predict it for every trip in the held-out fold. Model name `baseline_median`.
-   Explain one example: learned median, prediction, actual duration.
-2. **Median regression (required, main method).** Quantile 0.5 regression with the six
-   predictors. Inside each fold, learn the missing-distance filling, the encoding of
-   categories and any scaling from the training folds only (use a scikit-learn `Pipeline`).
-   Keep `distance_status` as its own predictor. Decide and explain how departure time is
-   represented.
-3. **Tree model (benchmark).** For example `HistGradientBoostingRegressor(loss="quantile",
-   quantile=0.5)`. If you try several settings, choose them using households inside the
-   training folds only; the held-out fold is only for scoring.
-4. **Gamma regression (proposal).** Log link. It predicts the conditional **mean**, not the
-   median; say so. Fit it on positive durations only and record how many 0-minute rows were
-   left out of each fit, but still predict every trip in the held-out fold.
-5. **Write and check:** `python -m src.models --fixture`, then on real data once Jovie's
-   tables and Anthony's folds exist. `python -m pytest` must pass.
-6. **Pull request** with the command, 5 trips showing actual and predictions for each
-   method, and a short explanation of the difference between baseline, median regression
-   and Gamma.
+1. **Hand check first.** Write a small test: actual `[10, 20, 30]`, prediction
+   `[15, 20, 25]` → absolute errors `[5, 0, 5]`, MAE `10/3` minutes. Add a weighted example
+   you can compute by hand.
+2. **Folds.** Split the modelling Train rows into 5 folds by `HOUSEID` (for example
+   scikit-learn `GroupKFold`). Print trips and households per fold and confirm 0 households
+   shared between learning and scoring. Hand `folds.csv` to Anthony.
+3. **Metrics.** MAE, median absolute error, 90th-percentile absolute error, each unweighted
+   and weighted by `trip_weight` (weighted quantile rule in `CONTRACT.md`). Overall, and by
+   `mode_group` and `residential_context`, always with the number of trips. Also show how
+   much MAE varies across folds.
+4. **Compare.** Join predictions to the Train table on `TDCASEID`, confirm every method is
+   scored on the same trips, and make the comparison table and one figure (minutes).
+5. **Before Test:** the team writes down the chosen model, settings and preprocessing (for
+   example in the pull request). Only then fit on all modelling Train rows and score Test
+   **once** for the baseline and the chosen model. Mention that historical notebooks
+   explored the full sample earlier.
+6. **Integration:** run the full order in `README.md` from a fresh clone and fix the
+   instructions if anything is unclear.
 
-Never use the Test table. Never use `TRPMILES` or other after-trip information.
+Report results honestly, including when a method does not beat the baseline.
 
 ## Check your understanding (defence questions)
 
-- The baseline gives the same number to every trip in a fold. What does your model use to
-  give a different prediction to one specific trip?
-- Why must missing-value filling be learned inside each fold?
-- Why can Gamma regression not be fitted on trips with 0 minutes, and what did you do?
-- What is the difference between predicting a median and predicting a mean here?
+- What is a fold, and why are folds made by household?
+- This MAE is computed on how many trips, and where was each prediction made?
+- Why is the primary metric chosen before seeing results?
+- Why is Test used only once, and what would go wrong if we used it to pick the model?
+- How do you read a weighted MAE next to an unweighted one?

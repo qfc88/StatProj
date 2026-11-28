@@ -11,8 +11,8 @@ handing a file to someone else.
 | Part | Owner | Files only the owner edits | Reads | Writes |
 |---|---|---|---|---|
 | Data preparation | Jovie | `src/prepare_data.py` | `Data/` (raw NHTS files) | `outputs/modelling/train.csv`, `outputs/modelling/test.csv` |
-| Validation and scoring | Anthony | `src/validation.py`, `src/evaluate.py` | modelling tables, predictions | `outputs/validation/folds.csv`, `outputs/evaluation/*.csv` |
-| Models | Galvin | `src/models.py` | modelling Train table, folds | `outputs/predictions/predictions.csv` |
+| Validation and scoring | Galvin | `src/validation.py`, `src/evaluate.py` | modelling tables, predictions | `outputs/validation/folds.csv`, `outputs/evaluation/*.csv` |
+| Models | Anthony | `src/models.py` | modelling Train table, folds | `outputs/predictions/predictions.csv` |
 | Shared contract | Whole team | `CONTRACT.md`, `src/contract.py`, `src/paths.py`, `src/make_fixture.py` | | |
 
 `outputs/` is not committed to Git. Every file in it is rebuilt by the scripts.

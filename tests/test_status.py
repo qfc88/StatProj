@@ -4,11 +4,11 @@ from src import status
 
 
 def test_status_runs_for_a_member_and_for_the_team(capsys):
-    status.main("Galvin")
+    status.main("Anthony")
     status.main(None)
     output = capsys.readouterr().out
     assert "Pending / next steps" in output
-    assert "Galvin" in output
+    assert "Anthony" in output
 
 
 def test_unknown_name_is_reported(capsys):
@@ -28,4 +28,4 @@ def test_correct_counts_unblock_the_next_steps():
     real = {"train_trips": 3516, "test_trips": 877, "modelling_rows": 3484, "fingerprint_ok": True}
     steps = status.pending_items(done, real)
     assert steps["jovie"][0].startswith("Done")
-    assert "python -m src.validation" in steps["anthony"][0]
+    assert "python -m src.validation" in steps["galvin"][0]
