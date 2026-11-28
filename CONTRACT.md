@@ -79,7 +79,7 @@ used for modelling. It keeps `in_main_scope == True` and an observed `duration_m
 | `trptrans_code` | text | Original two-digit code | Trip `TRPTRANS` |
 | `mode_group` | text | `car_van_suv_pickup` (01-04), `public_transit` (08, 10, 11, 12), `walk` (20), `bike` (18), `other` (07, 16, 17, 21) | Trip `TRPTRANS` |
 | `in_main_scope` | True/False | True unless `mode_group = other` | derived |
-| `departure_minute` | integer | 0-1439; minutes after midnight from HHMM | Trip `STRTTIME` |
+| `departure_minute` | integer | 0-1439; minutes after midnight from HHMM; empty if `STRTTIME = -9`, allowed only when `duration_min` is also empty | Trip `STRTTIME` |
 | `direction` | text | `home_to_work` (`WHYFROM` 01/02 to `WHYTO` 03/04/05), `work_to_home` (the reverse) | Trip `WHYFROM`, `WHYTO` |
 | `residential_context` | text | `urban` (01), `rural` (02) | Trip `URBRUR` |
 | `trip_weight` | number | Greater than 0 | Trip `WTTRDFIN5D` |

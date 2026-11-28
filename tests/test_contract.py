@@ -51,6 +51,16 @@ def test_distance_with_skip_status_is_rejected(fixture_paths):
         contract.check_trip_table(train)
 
 
+def test_missing_start_time_allowed_only_without_duration(fixture_paths):
+    train = contract.read_csv(fixture_paths["train"])
+    first = train.index[0]
+    train.loc[first, "departure_minute"] = None          # STRTTIME = -9, duration still observed
+    with pytest.raises(contract.ContractError):
+        contract.check_trip_table(train)
+    train.loc[first, "duration_min"] = None              # TRVLCMIN = -9 as well: allowed
+    contract.check_trip_table(train)
+
+
 def test_fingerprint_ignores_order_and_duplicates():
     assert contract.train_household_fingerprint(["B", "A", "A"]) == \
         contract.train_household_fingerprint(["A", "B"])
