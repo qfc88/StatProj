@@ -1,4 +1,4 @@
-"""Household-grouped folds (owner: Anthony).
+"""Household-grouped folds (owner: Galvin).
 
     python -m src.validation             # real Train table
     python -m src.validation --fixture   # fake data
@@ -17,7 +17,7 @@ from src.paths import output_paths
 
 def make_folds(modelling_train: pd.DataFrame, n_folds: int = contract.N_FOLDS) -> pd.DataFrame:
     """Return a DataFrame with columns TDCASEID, HOUSEID, fold (1..n_folds)."""
-    raise NotImplementedError("Anthony: implement make_folds(), e.g. with sklearn GroupKFold")
+    raise NotImplementedError("Galvin: implement make_folds(), e.g. with sklearn GroupKFold")
 
 
 def main(fixture: bool) -> None:

@@ -14,11 +14,11 @@ their script to get their output.
 
 | # | When | Who acts | What they run | Who is unblocked | Message to the team |
 |---|---|---|---|---|---|
-| H1 | Jovie's PR merged | Anthony, Galvin | `git pull` → `python -m src.prepare_data` | Anthony (real folds) | "prepare_data merged: Train 3,516 / Test 877 / 3,484 modelling rows, fingerprint OK" |
-| H2 | Anthony's folds PR merged | Galvin | `git pull` → `python -m src.prepare_data` → `python -m src.validation` | Galvin (real predictions) | "validation merged: 5 folds, 0 shared households" |
-| H3 | Galvin's models PR merged | Anthony | `git pull` → steps above → `python -m src.models` | Anthony (scoring) | "models merged: baseline_median, median_regression, …" |
+| H1 | Jovie's PR merged | Galvin, Anthony | `git pull` → `python -m src.prepare_data` | Galvin (real folds) | "prepare_data merged: Train 3,516 / Test 877 / 3,484 modelling rows, fingerprint OK" |
+| H2 | Galvin's folds PR merged | Anthony | `git pull` → `python -m src.prepare_data` → `python -m src.validation` | Anthony (real predictions) | "validation merged: 5 folds, 0 shared households" |
+| H3 | Anthony's models PR merged | Galvin | `git pull` → steps above → `python -m src.models` | Galvin (scoring) | "models merged: baseline_median, median_regression, …" |
 | H4 | Scoring PR merged | Whole team | full run order in `README.md` | Model choice | "First comparison: MAE baseline X min vs model Y min (n = …)" |
-| H5 | Model chosen and written down | Anthony | Test scored once | Report | Final table, figure and one failure case |
+| H5 | Model chosen and written down | Galvin | Test scored once | Report | Final table, figure and one failure case |
 
 ## Before each hand-off, the author checks
 
@@ -38,4 +38,4 @@ their script to get their output.
 
 - [ ] All methods scored on the same out-of-fold trips, with trip counts per group.
 - [ ] The chosen model, settings and preprocessing are written in a PR or in `docs/`.
-- [ ] The team agrees in writing. Only then Anthony scores Test, once.
+- [ ] The team agrees in writing. Only then Galvin scores Test, once.

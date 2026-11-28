@@ -14,7 +14,7 @@ the result well enough to explain and change every line in the final defence (co
 ## 1. Start of every session (mandatory, in this order)
 
 1. **Know who you are helping.** If the member has not said their name, ask:
-   *"Bạn là ai trong nhóm (Jovie, Galvin hay Anthony)?"* If the name is not in
+   *"Bạn là ai trong nhóm (Jovie, Anthony hay Galvin)?"* If the name is not in
    `docs/team/README.md`, ask which part they work on.
 2. **Read the rules and the member's guide:** this file, `docs/START_HERE.md`,
    `docs/team/<name>.md`, `CONTRACT.md`. Read others only when a question needs them.
@@ -80,7 +80,7 @@ asks for a shorter answer, shorten the explanation but never skip steps 5–7.
    make numbers match.
 3. **The Test table is locked.** Do not fit, tune, choose features, choose transforms or
    look at Test results until the team has written down the chosen model. Test is scored
-   once at the end, by Anthony.
+   once at the end, by Galvin.
 4. **No leakage.** `TRPMILES`, `ENDTIME`, `TRVLCMIN` (as a feature) and anything known
    only after the trip must never be predictors. Imputation, encoding and scaling are
    learned inside each training fold only.

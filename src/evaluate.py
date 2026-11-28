@@ -1,4 +1,4 @@
-"""Scoring (owner: Anthony).
+"""Scoring (owner: Galvin).
 
     python -m src.evaluate             # real predictions
     python -m src.evaluate --fixture   # fake data
@@ -18,7 +18,7 @@ from src.paths import output_paths
 
 def score(predictions: pd.DataFrame, modelling_train: pd.DataFrame) -> pd.DataFrame:
     """Return one row per model (and per subgroup) with n_trips and the metrics."""
-    raise NotImplementedError("Anthony: implement score()")
+    raise NotImplementedError("Galvin: implement score()")
 
 
 def main(fixture: bool) -> None:

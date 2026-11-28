@@ -71,7 +71,7 @@ def build_fixture(paths: dict, seed: int = 0) -> None:
     contract.check_households_separate(train, test)
 
     # Fake folds: households taken in order and assigned 1..5 in turn.
-    # This only stands in for Anthony's real fold assignment.
+    # This only stands in for Galvin's real fold assignment.
     modelling_train = contract.modelling_rows(train)
     households = sorted(modelling_train["HOUSEID"].unique())
     fold_of = {h: i % contract.N_FOLDS + 1 for i, h in enumerate(households)}
