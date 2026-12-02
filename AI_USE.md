@@ -145,3 +145,50 @@
 - Material AI-generated content (repository): `CONTRACT.md`, `src/` (paths, contract checks, fake-data fixture, four owner stubs), `tests/`, `requirements.txt`, setup scripts, `README.md`, `AGENTS.md` (rewritten as a team tutoring guide; previous version kept locally under `data_validation/notebook_backups/agent_files_2026-11-22/`), `CLAUDE.md`, `docs/`.
 - Checks: Definitions verified against the local V2.1 Codebook and Data Dictionary, the 2022 Derived Variables document, the User's Guide V2 and the Annotated Survey (pages cited in the notebook). Each notebook edit was compared cell by cell with a pre-edit backup in `data_validation/notebook_backups/` (outputs and execution counts preserved) and validated with nbformat. The household split was recomputed from the raw data (1,554 Train households, 3,516/877 trips) and its fingerprint stored in `CONTRACT.md`; the same fingerprint was reproduced in a fresh Python 3.13 venv with newer pandas/numpy. `setup.ps1` was run end to end; `pytest` passed (6 tests) on fake data only.
 - Scope: No model was fitted and the Test partition was not used for any analysis. Fixture data are fake and not reportable. Two assistant errors were caught and corrected: an over-broad edit to the Domain Caveats row (reverted at the user's request) and a wrongly removed `Markdown` import (restored after a static check).
+
+## Anthony
+
+### 2026-11-30 - Codex (OpenAI), median baseline
+
+- Anthony asked Codex to review modelling dependencies, generate the prepared tables script, and start the median baseline.
+- Representative prompts were "what task blocker right now full list", `python -m src.prepare_data`, and "next step".
+- Codex implemented `baseline_median` in `src/models.py`. The code joins fold assignments to Train trips and computes each held-out fold's predictions from the other four folds.
+- `src.status` confirmed the expected counts and Train household fingerprint. The fixture CLI passed in a temporary directory, and each fold's predictions matched an independently calculated median. In a hand example, two different held-out outcomes produced the same prediction. The implementation rejected mismatched households and missing folds. `python -m pytest` passed all 11 tests.
+- Real modelling depends on Galvin's fold assignments. The next model is median regression.
+
+### 2026-11-30 - Codex (OpenAI), median regression and model tests
+
+- Anthony asked Codex to review the existing modelling decisions, implement Step 2 on fixture data, and add dedicated tests for baseline median and median regression.
+- The representative prompt was “Let's proceed with Step 2 (Median Regression) […] Make sure all preprocessing is learned only from the training portion of each fold to prevent data leakage.”
+- Codex implemented an unweighted `QuantileRegressor` at `quantile=0.5` and `alpha=0` in `src/models.py`. Each fit learns median distance imputation and category encoding on its four training folds. Departure time uses a fixed 24-hour sine/cosine pair. Predictions below zero are set to zero minutes.
+- Codex added `tests/test_models.py` to verify both models on synthetic data, including numeric examples, held-out outcome isolation, fold-local preprocessing, prediction coverage, and household fold checks. All 21 tests passed, including 10 model tests. The fixture CLI also passed in a temporary directory containing only fake Train and folds. Scikit-learn issued an expected warning for a category absent from the fit rows and predicted all held-out trips.
+- The initial repository status command performed its built-in structural validation of the prepared tables. All model fitting and prediction used synthetic rows or fixture Train. Real model validation awaits Galvin's `folds.csv`.
+
+### 2026-11-30 - Codex (OpenAI), tree median benchmark
+
+- Anthony asked for the next modelling step after median regression. Codex implemented `tree_median` with `HistGradientBoostingRegressor` at quantile 0.5, fixed settings, and early stopping disabled to avoid an internal validation split.
+- The tree learns how to handle missing distances and uses fold-local one-hot encoding, the existing 24-hour clock representation, and the same household folds and prediction format as the other models.
+- Codex added a synthetic test for different conditional medians and extended the tests for fold-local fitting, held-out outcome isolation, and prediction completeness. All 22 tests passed. The fixture CLI also passed in a temporary directory with fake Train and folds. Scikit-learn reported an unseen category for the linear encoder, and joblib fell back to the logical core count on this machine.
+- Galvin's real `folds.csv` is still pending. All model runs for this step used synthetic or fixture data.
+
+### 2026-12-01 - Codex (OpenAI), Gamma regression
+
+- Anthony requested the next modelling step. Codex added `gamma_regression` with a log link, fold-local scaling, a fixed L2 penalty, and the Newton–Cholesky solver. The model estimates the conditional mean among positive durations.
+- Each fit uses only positive-duration rows from its four training folds and logs the count of zero-minute training trips excluded. Every held-out trip receives a prediction. The documented fallback is zero minutes when the training folds contain no positive durations.
+- Codex extended the model tests to check the positive-outcome mean, logged exclusions, and fallback, as well as train-only preprocessing and prediction coverage. All 24 tests passed. The fixture CLI produced complete finite predictions for all four models, and the five exclusion counts matched an independent calculation.
+- Some degenerate synthetic cases triggered scikit-learn's solver fallback and SciPy's warning about an unused solver option. The fixture CLI had no convergence warnings. This step used only synthetic or fixture data for model runs. Real validation awaits Galvin's household folds.
+
+### 2026-12-03 - Codex (OpenAI), household folds and real Train predictions
+
+- Anthony requested Step 5 on real Train and asked to implement the missing fold assignment. Codex implemented `make_folds()` in `src/validation.py` with five `GroupKFold` splits grouped by `HOUSEID`.
+- Verified the Train counts and household fingerprint, checked that the fixture assignments were repeatable under row reordering, and ran all 24 tests successfully. The real folds contain 697, 697, 697, 697, and 696 trips with zero household overlap across folds.
+- Ran the existing `src.models` entry point on real Train with the four existing configurations. Temporary instrumentation verified each fit's actual inputs, learned category levels, iterations, warnings, and raw predictions. The final CSV passed the contract with 3,484 rows per model and 13,936 finite, nonnegative predictions in total. The entry point read only Train and folds.
+- There were no solver convergence warnings or unseen held-out categories. Gamma's zero-duration exclusions for folds 1 through 5 were 1, 1, 1, 1, and 0. The one zero-minute trip still received a held-out prediction.
+- The maximum observed modelling Train duration was 480 minutes. Ten Gamma and two median-regression predictions exceeded it. Both model maxima came from the same 1,209.45-mile held-out trip with an observed duration of 20 minutes. The maximum recorded distance available to those fits was 570.71 miles, and Gamma predicted approximately 4.85e18 minutes for that trip. The production prediction file retains the outputs of the existing configurations for scoring and review.
+
+### 2026-12-03 - Codex (OpenAI), preliminary out-of-fold MAE
+
+- Anthony requested preliminary unweighted out-of-fold MAE and prediction diagnostics before handing the models to Galvin. Codex computed pooled and fold-specific MAE, percentage improvement over the baseline, prediction summaries, and five trip examples using the existing real Train, folds, and predictions CSVs.
+- Verified that each model had exactly 3,484 predictions, used the same Train trip IDs, and matched the official fold assignment. Pooled MAE in minutes was 14.00775 for the baseline, 10.38068 for median regression, 9.10615 for the tree, and approximately 1.39343e15 for Gamma. The tree had the lowest MAE in each of the five folds.
+- Refit the existing configurations in memory. All 13,936 stored values matched within a relative or absolute tolerance of 1e-12. The real-data refit emitted no convergence warnings. The 24 tests passed, including synthetic cases that still exercise the Gamma solver fallback.
+- Gamma's largest prediction accounted for nearly all of its absolute error. The audit used the original predictions and real Train only. The evaluation module and model configurations were unchanged.

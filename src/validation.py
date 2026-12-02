@@ -10,6 +10,7 @@ outputs/validation/folds.csv (CONTRACT.md, section 5). Use the Train table only.
 import argparse
 
 import pandas as pd
+from sklearn.model_selection import GroupKFold
 
 from src import contract
 from src.paths import output_paths
@@ -17,7 +18,12 @@ from src.paths import output_paths
 
 def make_folds(modelling_train: pd.DataFrame, n_folds: int = contract.N_FOLDS) -> pd.DataFrame:
     """Return a DataFrame with columns TDCASEID, HOUSEID, fold (1..n_folds)."""
-    raise NotImplementedError("Galvin: implement make_folds(), e.g. with sklearn GroupKFold")
+    folds = modelling_train[["TDCASEID", "HOUSEID"]].reset_index(drop=True)
+    folds["fold"] = 0
+    splitter = GroupKFold(n_splits=n_folds)
+    for number, (_, held_out) in enumerate(splitter.split(folds, groups=folds["HOUSEID"]), start=1):
+        folds.loc[held_out, "fold"] = number
+    return folds
 
 
 def main(fixture: bool) -> None:
