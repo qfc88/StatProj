@@ -17,9 +17,9 @@ from src.paths import DATA_DIR, PROJECT_ROOT, output_paths
 
 PARTS = {
     "prepare_data": ("jovie", "src/prepare_data.py", "build_modelling_tables"),
-    "make_folds": ("galvin", "src/validation.py", "make_folds"),
+    "assign_household_folds": ("galvin", "src/validation.py", "assign_household_folds"),
     "models": ("anthony", "src/models.py", "predict_out_of_fold"),
-    "score": ("galvin", "src/evaluate.py", "score"),
+    "score": ("galvin", "src/evaluate.py", "score_predictions_by_group"),
 }
 DATA_FILES = ["hhv2pub.csv", "perv2pub.csv", "tripv2pub.csv", "vehv2pub.csv", "ldtv2pub.csv",
               "NHTS_2022_Codebook_V2.1.xlsx", "NHTS_2022_Data_Dictionary_V2.1.xlsx", "Citation.pdf"]
@@ -117,14 +117,14 @@ def pending_items(done: dict, real: dict) -> dict:
     else:
         steps["jovie"].append("Done for real data. Open/finish the pull request and review Anthony's work.")
 
-    if not done["make_folds"]:
-        steps["galvin"].append("Write make_folds() in src/validation.py.")
+    if not done["assign_household_folds"]:
+        steps["galvin"].append("Write assign_household_folds() in src/validation.py.")
     elif not has_train:
         steps["galvin"].append("Run first: python -m src.prepare_data   (real train.csv)")
     elif not real.get("folds_ok"):
         steps["galvin"].append("Run: python -m src.validation   (real folds)")
     if not done["score"]:
-        steps["galvin"].append("Write score() in src/evaluate.py; check MAE of [10,20,30] vs [15,20,25] = 10/3.")
+        steps["galvin"].append("Write score_predictions_by_group() in src/evaluate.py; check MAE of [10,20,30] vs [15,20,25] = 10/3.")
     elif real.get("models") and not real.get("metrics_exists"):
         steps["galvin"].append("Run: python -m src.evaluate   (score real predictions)")
 

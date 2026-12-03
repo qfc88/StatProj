@@ -15,7 +15,7 @@ from src.paths import output_paths
 RANDOM_SEED = 42
 
 
-def make_folds(modelling_train: pd.DataFrame, n_folds: int = contract.N_FOLDS) -> pd.DataFrame:
+def assign_household_folds(modelling_train: pd.DataFrame, n_folds: int = contract.N_FOLDS) -> pd.DataFrame:
     """Return a DataFrame with columns TDCASEID, HOUSEID, fold (1..n_folds).
 
     Households are never split across folds (groups = HOUSEID). Within that rule the folds
@@ -35,7 +35,7 @@ def make_folds(modelling_train: pd.DataFrame, n_folds: int = contract.N_FOLDS) -
 def main() -> None:
     paths = output_paths()
     train = contract.load_modelling_table(paths["train"])
-    folds = make_folds(train)
+    folds = assign_household_folds(train)
     contract.check_folds(folds, train)
     paths["folds"].parent.mkdir(parents=True, exist_ok=True)
     folds.to_csv(paths["folds"], index=False)

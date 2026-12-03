@@ -9,7 +9,7 @@ import pytest
 
 from src import contract
 from src.prepare_data import build_modelling_tables
-from src.validation import make_folds
+from src.validation import assign_household_folds
 
 
 @pytest.fixture(scope="session")
@@ -19,7 +19,7 @@ def real_paths(tmp_path_factory):
     train, test = build_modelling_tables()
     train.to_csv(paths["train"], index=False)
     test.to_csv(paths["test"], index=False)
-    make_folds(contract.load_modelling_table(paths["train"])).to_csv(paths["folds"], index=False)
+    assign_household_folds(contract.load_modelling_table(paths["train"])).to_csv(paths["folds"], index=False)
     return paths
 
 

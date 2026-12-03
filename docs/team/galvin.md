@@ -8,7 +8,7 @@ had already seen. Your checks make the comparison honest.
 
 ## You own
 
-`src/validation.py` (`make_folds()`) and `src/evaluate.py` (`score()`).
+`src/validation.py` (`assign_household_folds()`) and `src/evaluate.py` (`score_predictions_by_group()`).
 
 ## Already done for you
 
