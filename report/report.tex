@@ -1,0 +1,215 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2cm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{caption}
+\usepackage{amsmath}
+\usepackage{url}
+\captionsetup{font=small,labelfont=bf}
+\graphicspath{{../figures/}}
+\setlength{\parskip}{3pt}
+\newcommand{\code}[1]{\texttt{#1}}
+
+\title{\vspace{-1.2cm}Predicting weekday commute duration before departure:\\
+household-grouped evaluation of median regression and gradient-boosted trees\\
+on the 2022 NextGen National Household Travel Survey}
+\author{Team 1 (LS03) --- [Full names and student IDs]\\
+\small 42.510 Statistical Learning for Data Science, 2026}
+\date{}
+
+\begin{document}
+\maketitle
+\vspace{-1cm}
+
+\begin{abstract}
+\noindent For metropolitan planning organisations and accessibility analysts, we ask how accurately information known before departure---home--work distance, transport mode, departure time, trip direction and urban or rural residence---predicts the duration of a weekday home-based work trip by adults in the United States in 2022. From the public-use 2022 NextGen National Household Travel Survey (NHTS) we built a trip-level dataset of 4,393 commute trips from 1,943 households, split 80/20 by household before any modelling. The target is the conditional median of reported duration. A linear median (quantile) regression is the main, interpretable model; a gradient-boosted tree with median loss is the flexible benchmark; the training median is the baseline. Settings were tuned only inside household-grouped cross-validation, and the model choice was written down before the test set was scored once. On 867 held-out test trips, median regression reduced the mean absolute error (MAE) from 15.25 minutes (baseline) to 10.84 minutes (difference $-4.42$, 95\% household bootstrap interval $[-5.23,-3.61]$); the tree reached 10.28 minutes, 0.56 minutes better than median regression ($[-0.99,-0.14]$). Errors stay large for trips over 50 miles, for a few extreme self-reported durations and for walking, cycling and transit, which have too few trips for confirmatory conclusions.
+\end{abstract}
+
+\section{Problem and relevance}
+\textbf{Question.} \emph{For metropolitan planning organisations and travel-behaviour researchers, can home--work distance, transport mode, departure time, trip direction and residential context, all known before departure, predict the duration of weekday home-based work trips made by adults in the United States in 2022, and how much better than a no-information rule?}
+
+Commute duration is a direct measure of access to jobs and of transport-system performance. Planning agencies routinely need a duration estimate for a commute that has not been observed (for example when screening accessibility for a proposed housing site), and they need to know how far such an estimate can be trusted, and for whom. The answer therefore matters as an \emph{accuracy statement with an error scale in minutes}, not as a ranking of algorithms.
+
+\textbf{Target.} The unit is one trip (\code{TDCASEID}). The outcome is reported trip duration \code{TRVLCMIN} in minutes. Because the distribution is right-skewed (training median 20, mean 26.9, 90th percentile 50, maximum 480 minutes) and 88.2\% of reported durations are multiples of five minutes, we estimate the \emph{conditional median}, which is robust to a few extreme reports and matches the primary metric (MAE is minimised by the median). Claims are predictive and associational only; nothing here says that changing mode or residence would change anyone's commute.
+
+\section{Data curation}
+\textbf{Source.} Federal Highway Administration, 2022 NextGen NHTS, public-use CSV files V2.1 (Trip and Person tables) \cite{fhwa2022}, \url{https://nhts.ornl.gov}, downloaded April 2025 and committed unchanged in \code{Data/} as the frozen raw snapshot, with the official codebook and citation. The files are public-use releases of the U.S.\ Department of Transportation and contain no names or addresses; we publish no record-level output and attempt no re-identification.
+
+\textbf{Population and construction.} Target population: weekday home-based work trips by U.S.\ adults in 2022. All steps are scripted (\code{src/prepare\_data.py}) and checked against expected counts (Table~\ref{tab:flow}). Weekday means Monday--Friday by calendar day (\code{TRAVDAY} 02--06); we did not use the survey's weekend flag, which classes Friday trips after 18:00 as weekend. Home-based work means \code{TRIPPURP}~=~01; direction is derived from \code{WHYFROM}/\code{WHYTO} (home $\to$ work or work $\to$ home). The household split was made on the 4,393 trips \emph{before} narrowing the mode scope or removing missing targets, so that no exclusion rule can depend on test outcomes; its household list is verified by a fingerprint stored in \code{CONTRACT.md}.
+
+\begin{table}[h]
+\centering\small
+\caption{From raw records to the analysis tables (all counts produced by the scripts).}\label{tab:flow}
+\begin{tabular}{lr}
+\toprule
+Step & Trips \\
+\midrule
+All Trip records & 31,074 \\
+Monday--Friday by calendar day & 23,223 \\
+Adults 18+ & 20,142 \\
+Home-based work trips (study sample; 2,415 people, 1,943 households) & 4,393 \\
+\quad Train: 80\% of households, seed 42 (1,554 households) / Test & 3,516 / 877 \\
+\quad Modelling rows: four mode groups, observed duration --- Train (1,543 households) & 3,484 \\
+\quad Scored rows, same rule --- Test (385 households) & 867 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Variables} (dictionary in Appendix~A). Distance is the Person-table great-circle distance from home to the primary workplace (\code{GCDWORK}), joined on household and person identifiers (every trip matched). Mode \code{TRPTRANS} is grouped into car/van/SUV/pickup, public transit, walk and bike as in the proposal; 39 trips in other modes (29 Train, 10 Test) are kept with a flag but are outside the model. Departure time comes from \code{STRTTIME}; residential context from \code{URBRUR}. Realised trip miles (\code{TRPMILES}) and arrival time (\code{ENDTIME}) are never read by the modelling code, because they are known only after the trip.
+
+\textbf{Quality checks.} A contract module checks every table: unique trip identifiers (no duplicates found), allowed codes only, positive weights, consistent missing-value statuses. \emph{Missingness:} home--work distance is missing for 474 of 4,393 trips (10.8\%; 136 ``appropriate skip'', 338 ``not ascertained''); these trips are kept, with a distance-status indicator and fold-internal median imputation. Three training trips lack both duration and start time and are excluded as unlabelled. \emph{Outliers:} extreme durations are reported values, not coding errors we can verify, so they are kept; their influence is examined in Section~5. \emph{Measurement error:} durations are self-reported and heaped at multiples of five; \code{GCDWORK} is straight-line distance to the \emph{primary} workplace, not the route of the trip; \code{TRPTRANS} is the mode actually used, which we treat as known before departure for habitual commuters.
+
+\textbf{Sampling and representativeness.} The NHTS is a probability sample with trip weights (\code{WTTRDFIN5D}). We use the weights for weighted metrics only, always beside unweighted counts, never as a predictor. Weights vary widely (largest/median $\approx$ 40), so the Kish effective sample size \cite{kish1965} of the training rows is 1,435 rather than 3,484. The data are strongly imbalanced by mode: 95.1\% of training trips are by car, 2.4\% walk, 1.9\% transit and 0.7\% bike (84, 65 and 23 trips). Groups under 100 trips are reported descriptively only.
+
+\section{Methods and validation}
+\textbf{Validation design.} Trips of one household share people, homes and schedules, and the intended use is prediction for \emph{new} households. We therefore (i) held out 20\% of households as a test set, untouched until the model choice was written down (\code{docs/MODEL\_CHOICE.md}, committed before scoring), and (ii) compared models with 5-fold cross-validation grouped by household inside Train, stratified by mode so every fold contains the rare modes. Every learned step---median distance for imputation, scaling, model fit and tree tuning---is fitted on the training part of each fold only.
+
+\textbf{Inputs.} The same six predictors feed every model: $\log(1+\text{miles})$ (the first miles add more time than later ones and very large distances do not dominate a linear fit), distance status, mode, departure time as $\sin$/$\cos$ of the clock angle at one and two cycles per day (23:59 lies next to 00:00, and two harmonics allow morning and evening peaks), direction and residential context, one-hot coded. The linear models add log-distance $\times$ mode, because a mile on foot or by transit takes longer than a mile by car.
+
+\textbf{Methods and their roles.}
+\begin{itemize}
+\item \emph{Baseline}: the training-fold median duration, no predictors.
+\item \emph{Median regression} (main): linear quantile regression at $\tau=0.5$ without penalty \cite{koenker1978,koenker2005}; coefficients are in minutes and directly interpretable; assumes a linear conditional median in the transformed inputs.
+\item \emph{Gradient-boosted trees with median (pinball) loss} (benchmark) \cite{friedman2001}: learns non-linearities and interactions itself; 300 trees, learning rate 0.05; minimum leaf size $\{5,10,20,40\}$ and maximum leaves $\{7,15,31\}$ chosen by an inner 4-fold household-grouped search within each training fold.
+\item \emph{Gamma regression with log link} (parametric alternative from the proposal) \cite{mccullagh1989}: models the conditional \emph{mean} of positive durations; it shows what changes if the mean, rather than the median, is targeted.
+\end{itemize}
+Software: Python with scikit-learn \cite{sklearn}.
+
+\textbf{Metrics, fixed before any result.} Primary: unweighted MAE in minutes over all trips. Also median and 90th-percentile absolute error, every metric survey-weighted, results by mode and residential context with trip counts, and the mean signed error (bias) as a direction diagnostic. Uncertainty: a paired household bootstrap (2,000 resamples) of MAE differences, which respects within-household dependence.
+
+\textbf{Disclosure.} Before this pipeline existed, earlier exploratory notebooks summarised the full study sample, including households later assigned to Test. No model, feature or setting in this report was chosen with those summaries in mind, but the test set is not perfectly ``unseen'' by the team.
+
+\section{Results}
+\textbf{Out-of-sample accuracy.} Table~\ref{tab:main} gives cross-validated (Train) and test results. All three predictive models clearly beat the baseline. On Test, the main model's MAE of 10.84 minutes is 4.42 minutes below the baseline; half of all test trips are predicted within 6 minutes and 90\% within 22.3 minutes. The tree is consistently but modestly better than median regression: by 0.48 minutes in cross-validation and 0.56 minutes on Test (Figure~\ref{fig:diff}). Both test errors are about 1.2 minutes higher than in cross-validation, but so is the baseline's (15.25 vs 13.97), while the gain over the baseline is unchanged ($-4.42$ vs $-4.39$): the test trips were harder to predict for every method, not specifically for the fitted models. The Gamma model has almost zero mean bias ($-0.09$), as a mean model should, but its median residual is $+2.2$ to $+7.0$ minutes in every departure period: targeting the mean over-predicts the typical commute in a right-skewed outcome, which is why it scores worse on MAE.
+
+\begin{table}[h]
+\centering\small
+\caption{Out-of-sample errors in minutes. CV = 5 household-grouped folds on 3,484 Train trips; Test = 867 trips, models refitted on all Train rows and scored once. MedAE, P90 = median and 90th-percentile absolute error; Bias = mean of prediction $-$ actual.}\label{tab:main}
+\begin{tabular}{lrrrrrrrr}
+\toprule
+ & \multicolumn{2}{c}{MAE} & \multicolumn{2}{c}{MAE weighted} & \multicolumn{2}{c}{MedAE / P90 (Test)} & \multicolumn{2}{c}{Bias} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){8-9}
+Model & CV & Test & CV & Test & MedAE & P90 & CV & Test \\
+\midrule
+Baseline (median) & 13.97 & 15.25 & 14.84 & 15.50 & 10.00 & 30.00 & $-6.80$ & $-8.07$ \\
+Median regression (main) & 9.59 & 10.84 & 10.36 & 11.47 & 6.00 & 22.33 & $-3.38$ & $-4.57$ \\
+Tree, median loss (benchmark) & 9.11 & 10.28 & 9.80 & 10.71 & 5.37 & 19.82 & $-2.94$ & $-3.82$ \\
+Gamma, log link (mean; CV only) & 10.07 & --- & 10.60 & --- & --- & --- & $-0.09$ & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.78\linewidth]{mae_differences.png}
+\caption{Cross-validated MAE differences with 95\% paired household bootstrap intervals (3,484 Train trips). Test intervals: main $-$ baseline $[-5.23,-3.61]$; tree $-$ baseline $[-5.76,-4.20]$; tree $-$ main $[-0.99,-0.14]$.}\label{fig:diff}
+\end{figure}
+
+\textbf{Subgroups} (Appendix~C has all metrics). For car trips the main model's test MAE is 10.92 minutes ($n=827$). Urban trips are predicted better than rural ones on Test (8.97, $n=651$, vs 16.47, $n=216$). In cross-validation the rural gap was small (10.18 vs 9.43), so we examined it after scoring, descriptively: four rural test trips with absolute errors above 60 minutes account for 42\% of the rural error sum, including one reported duration of 950 minutes; without these four trips the rural MAE is 9.76. Walk, transit and bike have 84, 65 and 23 Train trips and 15, 15 and 10 Test trips; their MAEs (Appendix~C) are descriptive only.
+
+\textbf{Diagnostics.} Figure~\ref{fig:dist} shows where the models fail. Up to 20 miles both median models are close to unbiased. Beyond that, median regression predicts too short: median residual $-6.4$ minutes at 20--50 miles ($n=299$) and $-30.4$ minutes beyond 50 miles ($n=36$), while the tree stays near zero at 20--50 miles ($-0.4$). The tree's advantage is therefore concentrated in long commutes that the log-linear shape cannot follow. For the 13 Train trips with a recorded home--work distance above 100 miles, every model fails (MAE 52.4 minutes for median regression, 45.6 for the tree, 40.2 for the baseline): their median reported duration is only 30 minutes, so the straight-line distance to the primary workplace does not describe these trips. Residuals by departure period are centred on zero for the median models, except the 62 night departures (00--05), where median regression over-predicts by 3.8 minutes.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.78\linewidth]{residuals_by_distance.png}
+\caption{Cross-validated residual (prediction $-$ actual) by home--work distance: median and interquartile range per band, with trip counts. Negative = predicted too short.}\label{fig:dist}
+\end{figure}
+
+\textbf{Interpretation of the main model} (fitted on all Train rows; 95\% household bootstrap intervals, Appendix~B). For car trips, each unit of $\log(1+\text{miles})$ adds 12.6 minutes [11.9, 13.2] to the predicted median. Holding distance and the other inputs fixed, rural trips have a predicted median 2.4 minutes \emph{shorter} than urban trips [$-3.9$, $-1.2$], although the raw medians point the other way (25 vs 20 minutes) because rural workers live further from work (median 10.4 vs 5.3 miles). Work-to-home trips are predicted 1.6 minutes longer than home-to-work trips [0.2, 2.5]. The transit and bike terms have intervals spanning tens of minutes, reflecting their small samples.
+
+\textbf{Sensitivity.} Capping distance at the fold's 99th percentile leaves the main model's CV MAE essentially unchanged (9.57 vs 9.59). Splitting folds by trip instead of by household lowers the CV MAE to 9.54 (main) and 8.92 (tree): ignoring households makes the estimates optimistic, more so for the flexible tree, which supports the grouped design.
+
+\section{Discussion}
+\textbf{Answer.} Yes, with a quantified limit. The five pre-departure inputs cut the typical absolute error by about 4.4 minutes (about 29\%) relative to a no-information rule, and this held on households never used for fitting. A remaining error of about 11 minutes on average, and about 22 minutes for the worst 10\% of trips, is adequate for screening and comparing areas, but not for promising an individual commuter an arrival time.
+
+\textbf{Which model.} We keep median regression as the main model, as decided before Test. The tree's gain (about half a minute) is real but smaller than the $\pm2.5$-minute rounding of the reported outcome, and the linear model gives effects in minutes that planners can read and audit. If long commutes (over 20 miles) matter to the decision, the tree, or a linear model with a more flexible distance term, is preferable, because the linear model under-predicts them systematically.
+
+\textbf{Failures and limitations.} (i) Long and implausible distances: beyond 50 miles errors are 30--50 minutes, partly because \code{GCDWORK} measures distance to the primary workplace, not the trip. (ii) A handful of extreme self-reports dominate subgroup MAE (rural Test). (iii) Transit, walking and cycling are too rare for confirmatory claims, although they are exactly the modes most relevant to accessibility policy. (iv) Mode is the realised mode; for non-habitual travellers it may not be known in advance. (v) One survey day per person, in 2022, when remote work was still common; results may not transfer to other years. (vi) The bootstrap respects households but not the survey's full stratified design, so intervals may be slightly narrow. (vii) The Friday-evening trips we include may not be what the five-day weight was designed for.
+
+\textbf{Ethics.} Rural residents and users of non-car modes receive the least accurate predictions; a planning tool built on this model could understate their commute burden. We therefore report every result with group counts, keep claims associational, and advise against using the model for decisions about individuals. The data are public and de-identified; we use no sensitive attributes.
+
+\textbf{Next step.} Replace straight-line distance with network distance or travel-time skims, pool several NHTS waves or oversampled regional add-ons to obtain enough transit and active trips, and use the survey's replicate weights for design-based intervals.
+
+\section{Reproducibility and contributions}
+Code, raw data snapshot, figures and this report: repository \url{https://github.com/qfc88/StatProj}. From the raw files, \code{python -m src.prepare\_data}, \code{src.validation}, \code{src.models}, \code{src.evaluate}, \code{src.diagnostics}, \code{src.score\_test} (once), \code{src.report\_numbers} and \code{src.report\_tables} regenerate every table and figure; \code{pytest} runs 17 checks. All numbers above are copied from \code{docs/RESULTS.md}, which is generated from the output files.
+
+\textbf{Contributions} [to be confirmed by the team]. \emph{Team lead:} question, proposal, EDA notebook, data contract, validation and scoring pipeline, diagnostics, test scoring and report. \emph{Jovie:} data preparation script (filters, household split, distance join, recodes). \emph{Anthony:} first modelling implementation. \emph{Galvin:} [contribution]. All members reviewed the question, code and results.
+
+\section*{AI-use disclosure}
+Claude (Anthropic) via Claude Code, and Codex (OpenAI), were used to draft and debug code, data-dictionary entries, documentation and the prose of this report. Every session is logged in \code{AI\_USE.md} with dates, purposes, representative prompts and checks. All generated code was run on the real data and checked against expected counts, hand-computed examples and unit tests; every number in this report comes from code output. The team takes full responsibility for the content.
+
+\begin{thebibliography}{9}\small
+\bibitem{fhwa2022} Federal Highway Administration (2022). \emph{2022 NextGen National Household Travel Survey Core Data}, Version 2.1. U.S.\ Department of Transportation, Washington, DC. \url{http://nhts.ornl.gov}.
+\bibitem{koenker1978} Koenker, R.\ and Bassett, G.\ (1978). Regression quantiles. \emph{Econometrica}, 46(1), 33--50.
+\bibitem{koenker2005} Koenker, R.\ (2005). \emph{Quantile Regression}. Cambridge University Press.
+\bibitem{friedman2001} Friedman, J.\,H.\ (2001). Greedy function approximation: a gradient boosting machine. \emph{Annals of Statistics}, 29(5), 1189--1232.
+\bibitem{mccullagh1989} McCullagh, P.\ and Nelder, J.\,A.\ (1989). \emph{Generalized Linear Models}, 2nd ed. Chapman \& Hall.
+\bibitem{sklearn} Pedregosa, F.\ et al.\ (2011). Scikit-learn: machine learning in Python. \emph{Journal of Machine Learning Research}, 12, 2825--2830.
+\bibitem{kish1965} Kish, L.\ (1965). \emph{Survey Sampling}. Wiley.
+\end{thebibliography}
+
+\newpage
+\appendix
+\section{Data dictionary (variables used)}
+\begin{table}[h]
+\centering\small
+\begin{tabular}{p{3.4cm}p{2.9cm}p{9.4cm}}
+\toprule
+Analysis column & Source & Definition and recode \\
+\midrule
+\code{duration\_min} & Trip \code{TRVLCMIN} & Reported trip duration, minutes; $-9$ (not ascertained) $\to$ missing. Target. \\
+\code{distance\_miles} & Person \code{GCDWORK} & Great-circle miles from home to primary workplace; filled only when recorded. \\
+\code{distance\_status} & Person \code{GCDWORK} & recorded / appropriate\_skip ($-1$) / not\_ascertained ($-9$). \\
+\code{mode\_group} & Trip \code{TRPTRANS} & 01--04 car/van/SUV/pickup; 08, 10--12 public transit; 20 walk; 18 bike; 07, 16, 17, 21 other (outside model). \\
+\code{departure\_minute} & Trip \code{STRTTIME} & HHMM $\to$ minutes after midnight (0--1439). \\
+\code{direction} & Trip \code{WHYFROM}, \code{WHYTO} & home\_to\_work (from 01/02 to 03--05) or work\_to\_home (reverse). \\
+\code{residential\_context} & Trip \code{URBRUR} & 01 urban, 02 rural. \\
+\code{trip\_weight} & Trip \code{WTTRDFIN5D} & Five-day trip weight; weighted metrics only. \\
+\code{HOUSEID}, \code{TDCASEID} & Trip & Household and trip identifiers; used for splitting and joins, never as predictors. \\
+\bottomrule
+\end{tabular}
+\end{table}
+Study filters: \code{TRAVDAY} 02--06, \code{R\_AGE} $\ge 18$, \code{TRIPPURP} = 01.
+
+\section{Median regression coefficients (all Train rows)}
+\begin{table}[h]
+\centering\small
+\begin{tabular}{lrr@{\hspace{2.5em}}lrr}
+\toprule
+Term & Est. & 95\% interval & Term & Est. & 95\% interval \\
+\midrule
+Intercept & $-1.95$ & [$-3.05$, $-0.66$] & Mode: walk & 10.53 & [4.36, 29.41] \\
+$\log(1+\text{miles})$ & 12.56 & [11.88, 13.19] & Mode: bike & 0.23 & [$-8.64$, 9.79] \\
+Departure $\sin$ (1 cycle) & 0.09 & [$-0.76$, 0.90] & Distance: appropriate skip & 0.01 & [$-9.44$, 6.45] \\
+Departure $\cos$ (1 cycle) & $-0.86$ & [$-1.63$, 0.02] & Distance: not ascertained & $-2.89$ & [$-6.50$, 5.90] \\
+Departure $\sin$ (2 cycles) & 0.40 & [$-0.36$, 1.22] & Direction: work$\to$home & 1.56 & [0.16, 2.49] \\
+Departure $\cos$ (2 cycles) & $-0.47$ & [$-1.21$, 0.09] & Residential: rural & $-2.36$ & [$-3.85$, $-1.24$] \\
+Mode: public transit & $-9.06$ & [$-19.10$, 30.21] & $\log$-miles $\times$ transit & 19.67 & [$-3.10$, 25.14] \\
+ & & & $\log$-miles $\times$ walk & $-1.42$ & [$-17.66$, 18.12] \\
+ & & & $\log$-miles $\times$ bike & 9.13 & [$-7.27$, 20.45] \\
+\bottomrule
+\end{tabular}
+\end{table}
+Reference levels: car, distance recorded, home$\to$work, urban. 200 household bootstrap resamples. Tree settings chosen on all Train rows: 15 leaves, minimum leaf size 10 (per CV fold: 15/20, 7/10, 7/10, 7/5, 15/5).
+
+\section{MAE by subgroup (minutes; $n$ = trips)}
+\begin{table}[h]
+\centering\small
+\begin{tabular}{lrrrrrrrr}
+\toprule
+ & \multicolumn{4}{c}{Cross-validation (Train)} & \multicolumn{4}{c}{Test} \\
+\cmidrule(lr){2-5}\cmidrule(lr){6-9}
+Group & $n$ & Baseline & Median reg. & Tree & $n$ & Baseline & Median reg. & Tree \\
+\midrule
+Car/van/SUV/pickup & 3,312 & 13.64 & 9.37 & 8.92 & 827 & 15.32 & 10.92 & 10.35 \\
+Public transit$^*$ & 65 & 31.79 & 15.38 & 16.76 & 15 & 22.73 & 10.94 & 10.98 \\
+Walk$^*$ & 84 & 14.68 & 14.66 & 10.93 & 15 & 8.73 & 6.78 & 6.02 \\
+Bike$^*$ & 23 & 9.35 & 6.11 & 8.52 & 10 & 8.50 & 9.95 & 9.93 \\
+Urban & 2,764 & 13.70 & 9.43 & 9.00 & 651 & 13.74 & 8.97 & 8.44 \\
+Rural & 720 & 15.01 & 10.18 & 9.53 & 216 & 19.82 & 16.47 & 15.82 \\
+\bottomrule
+\end{tabular}
+\end{table}
+$^*$Fewer than 100 trips: descriptive only. Weighted metrics, median and 90th-percentile errors: \code{docs/RESULTS.md}.
+
+\end{document}

@@ -28,3 +28,7 @@ nhts_weekday_commute_analysis.csv
 # Raw NHTS data. The team decides whether to commit it (see README, "Data").
 # To keep the data out of Git, remove the "#" from the next line.
 # Data/
+
+# LaTeX build files (the report source and PDF are committed)
+report/*.aux
+report/*.log

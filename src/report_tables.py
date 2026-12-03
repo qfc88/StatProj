@@ -77,6 +77,18 @@ def main() -> None:
             markdown_table(pd.read_csv(folder / "test_tree_settings.csv")),
             "",
         ]
+    supporting = [
+        ("data_facts.csv", "Data facts (modelling Train rows)"),
+        ("coefficients.csv", "Median regression on all Train rows, household bootstrap 95% interval (200 resamples)"),
+        ("sensitivity.csv", "Sensitivity of out-of-fold MAE to design decisions (Train)"),
+        ("failure_cases.csv", "Out-of-fold errors by home-work distance band (Train)"),
+        ("large_errors.csv", "Trips with an absolute error above 60 minutes"),
+        ("test_by_context.csv", "Test errors by residential context and distance band (descriptive, post hoc)"),
+    ]
+    if all((folder / name).exists() for name, _ in supporting):
+        parts += ["## 3. Supporting tables (`python -m src.report_numbers`)", ""]
+        for name, title in supporting:
+            parts += [f"### {title}", "", markdown_table(pd.read_csv(folder / name)), ""]
     RESULTS.write_text("\n".join(parts), encoding="utf-8")
     print(f"Written {RESULTS}")
 

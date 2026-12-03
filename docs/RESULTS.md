@@ -124,3 +124,142 @@ Model choice was written down in `docs/MODEL_CHOICE.md` before Test was scored.
 | model | max_leaf_nodes | min_samples_leaf |
 |---|---|---|
 | tree_median | 15 | 10 |
+
+## 3. Supporting tables (`python -m src.report_numbers`)
+
+### Data facts (modelling Train rows)
+
+| fact | value |
+|---|---|
+| train_trips | 3484.00 |
+| train_households | 1543.00 |
+| share_duration_multiple_of_5 | 0.88 |
+| duration_median | 20.00 |
+| duration_mean | 26.90 |
+| duration_p90 | 50.00 |
+| duration_max | 480.00 |
+| share_distance_missing | 0.10 |
+| kish_effective_n | 1435.49 |
+| share_rural_unweighted | 0.21 |
+| share_rural_weighted | 0.20 |
+| median_distance_rural | 10.44 |
+| median_distance_urban | 5.33 |
+| median_duration_rural | 25.00 |
+| median_duration_urban | 20.00 |
+| share_mode_car_van_suv_pickup | 0.95 |
+| share_mode_walk | 0.02 |
+| share_mode_public_transit | 0.02 |
+| share_mode_bike | 0.01 |
+
+### Median regression on all Train rows, household bootstrap 95% interval (200 resamples)
+
+| term | estimate | ci_low_95 | ci_high_95 |
+|---|---|---|---|
+| intercept | -1.95 | -3.05 | -0.66 |
+| log_distance | 12.56 | 11.88 | 13.19 |
+| departure_sin | 0.09 | -0.76 | 0.90 |
+| departure_cos | -0.86 | -1.63 | 0.02 |
+| departure_sin2 | 0.40 | -0.36 | 1.22 |
+| departure_cos2 | -0.47 | -1.21 | 0.09 |
+| mode_group=public_transit | -9.06 | -19.10 | 30.21 |
+| mode_group=walk | 10.53 | 4.36 | 29.41 |
+| mode_group=bike | 0.23 | -8.64 | 9.79 |
+| distance_status=appropriate_skip | 0.01 | -9.44 | 6.45 |
+| distance_status=not_ascertained | -2.89 | -6.50 | 5.90 |
+| direction=work_to_home | 1.56 | 0.16 | 2.49 |
+| residential_context=rural | -2.36 | -3.85 | -1.24 |
+| log_distance:public_transit | 19.67 | -3.10 | 25.14 |
+| log_distance:walk | -1.42 | -17.66 | 18.12 |
+| log_distance:bike | 9.13 | -7.27 | 20.45 |
+
+### Sensitivity of out-of-fold MAE to design decisions (Train)
+
+| check | model | mae |
+|---|---|---|
+| main design (household folds) | baseline_median | 13.97 |
+| main design (household folds) | median_regression | 9.59 |
+| main design (household folds) | tree_median | 9.11 |
+| distance capped at fold p99 | median_regression | 9.57 |
+| trip-level folds (households split) | baseline_median | 13.98 |
+| trip-level folds (households split) | median_regression | 9.54 |
+| trip-level folds (households split) | tree_median | 8.92 |
+
+### Out-of-fold errors by home-work distance band (Train)
+
+| model | band | n_trips | mae | median_signed_error | median_actual |
+|---|---|---|---|---|---|
+| baseline_median | 0-10 | 2124 | 10.15 | 5.00 | 15.00 |
+| baseline_median | 10-20 | 668 | 15.34 | -10.00 | 30.00 |
+| baseline_median | 20-50 | 299 | 29.58 | -25.00 | 45.00 |
+| baseline_median | 50-100 | 23 | 72.39 | -70.00 | 90.00 |
+| baseline_median | >100 | 13 | 40.19 | -10.00 | 30.00 |
+| baseline_median | missing | 357 | 16.36 | -4.00 | 24.00 |
+| gamma_regression | 0-10 | 2124 | 8.35 | 4.04 | 15.00 |
+| gamma_regression | 10-20 | 668 | 8.34 | 0.86 | 30.00 |
+| gamma_regression | 20-50 | 299 | 12.83 | -3.57 | 45.00 |
+| gamma_regression | 50-100 | 23 | 29.55 | -30.10 | 90.00 |
+| gamma_regression | >100 | 13 | 85.30 | 65.43 | 30.00 |
+| gamma_regression | missing | 357 | 17.24 | 5.97 | 24.00 |
+| median_regression | 0-10 | 2124 | 7.61 | 0.41 | 15.00 |
+| median_regression | 10-20 | 668 | 8.25 | 0.54 | 30.00 |
+| median_regression | 20-50 | 299 | 13.91 | -6.42 | 45.00 |
+| median_regression | 50-100 | 23 | 40.88 | -40.23 | 90.00 |
+| median_regression | >100 | 13 | 52.39 | 30.52 | 30.00 |
+| median_regression | missing | 357 | 16.62 | -0.25 | 24.00 |
+| tree_median | 0-10 | 2124 | 7.07 | 0.07 | 15.00 |
+| tree_median | 10-20 | 668 | 8.39 | -0.30 | 30.00 |
+| tree_median | 20-50 | 299 | 12.94 | -0.37 | 45.00 |
+| tree_median | 50-100 | 23 | 30.50 | -16.84 | 90.00 |
+| tree_median | >100 | 13 | 45.61 | -0.60 | 30.00 |
+| tree_median | missing | 357 | 16.66 | -0.79 | 24.00 |
+
+### Trips with an absolute error above 60 minutes
+
+| partition | model | residential_context | n_trips | n_error_over_60 | share_of_error_sum | mae | mae_without_them |
+|---|---|---|---|---|---|---|---|
+| train_out_of_fold | baseline_median | rural | 720 | 13 | 0.12 | 15.01 | 13.51 |
+| train_out_of_fold | baseline_median | urban | 2764 | 57 | 0.15 | 13.70 | 11.86 |
+| train_out_of_fold | gamma_regression | rural | 720 | 8 | 0.10 | 10.50 | 9.55 |
+| train_out_of_fold | gamma_regression | urban | 2764 | 36 | 0.15 | 9.96 | 8.60 |
+| train_out_of_fold | median_regression | rural | 720 | 10 | 0.13 | 10.18 | 8.93 |
+| train_out_of_fold | median_regression | urban | 2764 | 35 | 0.15 | 9.43 | 8.10 |
+| train_out_of_fold | tree_median | rural | 720 | 9 | 0.13 | 9.53 | 8.44 |
+| train_out_of_fold | tree_median | urban | 2764 | 33 | 0.15 | 9.00 | 7.74 |
+| test | baseline_median | rural | 216 | 4 | 0.34 | 19.82 | 13.27 |
+| test | baseline_median | urban | 651 | 4 | 0.03 | 13.74 | 13.37 |
+| test | median_regression | rural | 216 | 4 | 0.42 | 16.47 | 9.76 |
+| test | median_regression | urban | 651 | 3 | 0.04 | 8.97 | 8.68 |
+| test | tree_median | rural | 216 | 4 | 0.43 | 15.82 | 9.25 |
+| test | tree_median | urban | 651 | 3 | 0.04 | 8.44 | 8.14 |
+
+### Test errors by residential context and distance band (descriptive, post hoc)
+
+| model | residential_context | band | n_trips | mae | abs_error_sum |
+|---|---|---|---|---|---|
+| baseline_median | rural | 0-10 | 102 | 18.35 | 1872.00 |
+| baseline_median | rural | 10-20 | 29 | 13.00 | 377.00 |
+| baseline_median | rural | 20-50 | 49 | 21.84 | 1070.00 |
+| baseline_median | rural | missing | 36 | 26.75 | 963.00 |
+| baseline_median | urban | 0-10 | 386 | 9.85 | 3803.00 |
+| baseline_median | urban | 10-20 | 130 | 18.75 | 2437.00 |
+| baseline_median | urban | 20-50 | 60 | 28.85 | 1731.00 |
+| baseline_median | urban | >100 | 2 | 5.00 | 10.00 |
+| baseline_median | urban | missing | 73 | 13.18 | 962.00 |
+| median_regression | rural | 0-10 | 102 | 16.91 | 1724.70 |
+| median_regression | rural | 10-20 | 29 | 7.24 | 209.84 |
+| median_regression | rural | 20-50 | 49 | 13.06 | 640.02 |
+| median_regression | rural | missing | 36 | 27.32 | 983.41 |
+| median_regression | urban | 0-10 | 386 | 6.91 | 2668.01 |
+| median_regression | urban | 10-20 | 130 | 10.43 | 1356.29 |
+| median_regression | urban | 20-50 | 60 | 12.02 | 721.16 |
+| median_regression | urban | >100 | 2 | 49.92 | 99.85 |
+| median_regression | urban | missing | 73 | 13.60 | 993.13 |
+| tree_median | rural | 0-10 | 102 | 14.89 | 1518.82 |
+| tree_median | rural | 10-20 | 29 | 7.82 | 226.68 |
+| tree_median | rural | 20-50 | 49 | 14.55 | 712.92 |
+| tree_median | rural | missing | 36 | 26.60 | 957.73 |
+| tree_median | urban | 0-10 | 386 | 6.46 | 2493.89 |
+| tree_median | urban | 10-20 | 130 | 10.48 | 1362.45 |
+| tree_median | urban | 20-50 | 60 | 11.41 | 684.84 |
+| tree_median | urban | >100 | 2 | 4.91 | 9.83 |
+| tree_median | urban | missing | 73 | 12.96 | 945.85 |

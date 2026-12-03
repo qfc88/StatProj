@@ -166,3 +166,11 @@
 - Git: the personal hand-off note was removed from the branch history with `git filter-branch` and `git push --force-with-lease`, explicitly approved by the repo owner as an exception to rule 13, after checking that the remote had no new commits; a local backup branch was kept.
 - Test: after `docs/MODEL_CHOICE.md` was committed and the repo owner approved, `python -m src.score_test` was run once (867 Test trips, 385 households); console output kept in `outputs/evaluation/test_run.log`. `src/report_tables.py` (AI-generated) writes the tables to `docs/RESULTS.md` from the CSVs; the Test numbers in it were compared with the console output.
 - Scope: no model, feature or setting was changed before or after Test was scored.
+
+## 2026-12-04 - Claude Code (Anthropic; Claude Opus 5.5) - repo owner, report draft
+
+- Purpose: Draft the final report (English, LaTeX, `report/report.tex` and PDF) against the course rubric, and compute the supporting numbers it needs.
+- Representative prompts: "viết paper bằng tiếng anh, đọc lại rubrics".
+- Material AI-generated content: `src/report_numbers.py` (median-regression coefficients with household bootstrap intervals, sensitivity checks, failure cases by distance, large-error analysis, data facts, post-hoc Test breakdown by residential context); supporting-table section of `src/report_tables.py`; the full report text, tables and appendix.
+- Checks: every number in the report was copied from `docs/RESULTS.md` or printed script output and cross-checked by hand; two hand-off figures that could not be reproduced (trip-level folds "9.47 vs 9.95") were replaced by the recomputed values (median regression 9.54, tree 8.92). References limited to well-known sources (FHWA citation file in `Data/`, Koenker & Bassett 1978, Koenker 2005, Friedman 2001, McCullagh & Nelder 1989, Pedregosa et al. 2011, Kish 1965); the team should verify each before submission. Main text checked to fit within six A4 pages at 11 pt. `pytest` 17 passed.
+- Scope: the Test breakdown is descriptive and post hoc; the locked model and settings were not changed. Author names, student IDs and Galvin's contribution are placeholders for the team to complete.
