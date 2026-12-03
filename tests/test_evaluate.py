@@ -3,7 +3,7 @@
 import pandas as pd
 import pytest
 
-from src.evaluate import score_predictions_by_group, weighted_error_quantile
+from src.evaluate import bootstrap_mae_differences, score_predictions_by_group, weighted_error_quantile
 
 
 def _tables(actual, predicted, weights=None, modes=None):
@@ -56,3 +56,15 @@ def test_subgroups_show_their_trip_counts():
     by_mode = score_predictions_by_group(predictions, train).query("grouping == 'mode_group'").set_index("group")
     assert by_mode.loc["walk", "n_trips"] == 2 and by_mode.loc["walk", "mae"] == pytest.approx(2.5)
     assert by_mode.loc["bike", "n_trips"] == 1 and by_mode.loc["bike", "mae"] == pytest.approx(5)
+
+
+def test_bootstrap_difference_is_exact_when_the_gap_is_constant():
+    # Model "a" is 2 minutes worse than "b" on every trip, so every resample gives exactly +2.
+    ids = ["T1", "T2", "T3", "T4"]
+    train = pd.DataFrame({"TDCASEID": ids, "HOUSEID": ["H1", "H1", "H2", "H3"], "duration_min": [10, 20, 30, 40]})
+    a = pd.DataFrame({"TDCASEID": ids, "fold": 1, "model": "a", "prediction_min": [13, 23, 33, 43]})
+    b = pd.DataFrame({"TDCASEID": ids, "fold": 1, "model": "b", "prediction_min": [11, 21, 31, 41]})
+    result = bootstrap_mae_differences(pd.concat([a, b]), train, [("a", "b")], n_resamples=200).iloc[0]
+    assert result["mae_difference"] == pytest.approx(2)
+    assert result["ci_low_95"] == pytest.approx(2) and result["ci_high_95"] == pytest.approx(2)
+    assert result["n_households"] == 3

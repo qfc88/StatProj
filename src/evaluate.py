@@ -76,6 +76,44 @@ def score_predictions_by_group(predictions: pd.DataFrame, modelling_train: pd.Da
     return pd.DataFrame(rows)
 
 
+def bootstrap_mae_differences(predictions: pd.DataFrame, modelling_train: pd.DataFrame,
+                              comparisons: list, n_resamples: int = 2000, seed: int = 0) -> pd.DataFrame:
+    """Paired household bootstrap of MAE(a) - MAE(b) for each (a, b) in `comparisons`.
+
+    Households are resampled with replacement, because trips of one household are not
+    independent. Both models are scored on the same resampled households each time, so the
+    interval reflects the difference itself. An interval that excludes 0 means a reliable gap.
+    """
+    errors = predictions.merge(modelling_train[["TDCASEID", "HOUSEID", contract.TARGET]], on="TDCASEID")
+    errors["abs_error"] = (errors["prediction_min"] - errors[contract.TARGET]).abs()
+    per_trip = errors.pivot(index=["TDCASEID", "HOUSEID"], columns="model", values="abs_error").reset_index()
+    error_sums = per_trip.groupby("HOUSEID").sum(numeric_only=True)        # sum of errors per household
+    trip_counts = per_trip.groupby("HOUSEID").size().to_numpy()
+    rng = np.random.default_rng(seed)
+    draws = [rng.integers(0, len(error_sums), len(error_sums)) for _ in range(n_resamples)]
+
+    rows = []
+    for a, b in comparisons:
+        gap = error_sums[a].to_numpy() - error_sums[b].to_numpy()        # per household, in minutes
+        resampled = [gap[d].sum() / trip_counts[d].sum() for d in draws]
+        rows.append({"model": a, "compared_with": b, "n_trips": int(trip_counts.sum()),
+                     "n_households": len(error_sums),
+                     "mae_difference": gap.sum() / trip_counts.sum(),
+                     "ci_low_95": np.percentile(resampled, 2.5), "ci_high_95": np.percentile(resampled, 97.5)})
+    return pd.DataFrame(rows)
+
+
+# Comparisons fixed before results: each method against the baseline, the benchmark tree
+# against the main model, and the mean-based Gamma against the main model.
+COMPARISONS = [
+    ("median_regression", "baseline_median"),
+    ("tree_median", "baseline_median"),
+    ("gamma_regression", "baseline_median"),
+    ("tree_median", "median_regression"),
+    ("gamma_regression", "median_regression"),
+]
+
+
 def main() -> None:
     paths = output_paths()
     train = contract.load_modelling_table(paths["train"])
@@ -86,7 +124,12 @@ def main() -> None:
     metrics = score_predictions_by_group(predictions, train)
     paths["metrics"].parent.mkdir(parents=True, exist_ok=True)
     metrics.to_csv(paths["metrics"], index=False)
-    print(metrics)
+    differences = bootstrap_mae_differences(predictions, train, COMPARISONS)
+    differences.to_csv(paths["metrics"].parent / "mae_differences.csv", index=False)
+    with pd.option_context("display.width", 200, "display.max_columns", 20):
+        print(metrics.round(2).to_string(index=False))
+        print("\nPaired household bootstrap, MAE difference in minutes (negative = first model better):")
+        print(differences.round(2).to_string(index=False))
 
 
 if __name__ == "__main__":
