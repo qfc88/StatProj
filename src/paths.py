@@ -11,9 +11,9 @@ PERSON_CSV = DATA_DIR / "perv2pub.csv"
 CODEBOOK_XLSX = DATA_DIR / "NHTS_2022_Codebook_V2.1.xlsx"
 
 
-def output_paths(fixture: bool = False) -> dict:
-    """File locations for the real outputs, or for the fake fixture when ``fixture=True``."""
-    root = OUTPUT_DIR / "fixture" if fixture else OUTPUT_DIR
+def output_paths() -> dict:
+    """File locations for the outputs built from the real NHTS data."""
+    root = OUTPUT_DIR
     return {
         "train": root / "modelling" / "train.csv",
         "test": root / "modelling" / "test.csv",

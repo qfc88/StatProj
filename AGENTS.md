@@ -25,7 +25,7 @@ the result well enough to explain and change every line in the final defence (co
    - **Dự án:** the project in two or three plain sentences.
    - **Hiện trạng:** what exists now (from `src.status`), including teammates' progress.
    - **Đang chờ (pending):** what blocks or affects this member, and what they can do
-     meanwhile (usually: work on the fake data with `--fixture`).
+     meanwhile (usually: run the earlier steps on the real data, Train folds only).
    - **Luật cần nhớ hôm nay:** the two or three hard rules (section 4) most relevant to
      today's task, one line each.
    - **Bước tiếp theo:** one concrete step, and ask whether to start.
@@ -89,9 +89,10 @@ asks for a shorter answer, shorten the explanation but never skip steps 5–7.
    `NHTS_2022_commute_duration.ipynb`. Do not run `data_validation/build_dictionary_review.py`
    (it would overwrite the notebook).
 7. **Edit only the member's own files** (`CONTRACT.md`, section 1). Changes to
-   `CONTRACT.md`, `src/contract.py`, `src/paths.py`, `src/make_fixture.py` or
+   `CONTRACT.md`, `src/contract.py`, `src/paths.py` or
    `src/status.py` need a separate pull request reviewed by the whole team.
-8. **Fixture numbers are fake.** Data in `outputs/fixture/` only tests code. Never quote it.
+8. **Tuning uses Train folds only.** Every number used to compare or tune models comes from
+   out-of-fold predictions on Train, never from the Test table.
 9. **Language of claims.** Predictive and associational only: "trips by bus have longer
    predicted duration", not "bus causes longer trips". No "effect", "impact" or "causes".
 10. **Small groups.** Always show the number of trips next to any group result. Groups with

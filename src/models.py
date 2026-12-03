@@ -1,7 +1,6 @@
 """Baseline and models (owner: Anthony).
 
     python -m src.models             # real Train table and folds
-    python -m src.models --fixture   # fake data
 
 Goal: for every model, an out-of-fold prediction for every trip in folds.csv, written to
 outputs/predictions/predictions.csv (CONTRACT.md, section 6). Suggested order:
@@ -11,8 +10,6 @@ outputs/predictions/predictions.csv (CONTRACT.md, section 6). Suggested order:
 4. gamma_regression  (log link; estimates the conditional mean; fit on positive targets)
 Imputation, encoding and scaling must be learned inside each fold's fit rows only.
 """
-
-import argparse
 
 import pandas as pd
 
@@ -25,8 +22,8 @@ def predict_out_of_fold(modelling_train: pd.DataFrame, folds: pd.DataFrame) -> p
     raise NotImplementedError("Anthony: implement predict_out_of_fold(), starting with the baseline")
 
 
-def main(fixture: bool) -> None:
-    paths = output_paths(fixture)
+def main() -> None:
+    paths = output_paths()
     train = contract.load_modelling_table(paths["train"])
     folds = contract.read_csv(paths["folds"])
     contract.check_folds(folds, train)
@@ -38,6 +35,4 @@ def main(fixture: bool) -> None:
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--fixture", action="store_true", help="use the fake data in outputs/fixture")
-    main(parser.parse_args().fixture)
+    main()

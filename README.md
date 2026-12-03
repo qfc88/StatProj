@@ -19,8 +19,8 @@ Windows:        double-click setup.cmd   (or: powershell -ExecutionPolicy Bypass
 macOS / Linux:  bash setup.sh
 ```
 
-The setup creates `.venv/`, installs `requirements.txt` (Python 3.10–3.13), builds the fake
-test data and runs the checks. Then tell your AI assistant your name; it reads `AGENTS.md`.
+The setup creates `.venv/`, installs `requirements.txt` (Python 3.10–3.13), builds the
+modelling tables from `Data/` and runs the checks. Then tell your AI assistant your name; it reads `AGENTS.md`.
 
 ## Repository layout
 
@@ -55,14 +55,13 @@ Run every command from the repository root with the environment activated.
 | Step | Owner | Command | Output |
 |---|---|---|---|
 | – | anyone | `python -m src.status --name <you>` | what exists, what is pending, your next step |
-| 0 | anyone | `python -m src.make_fixture` | fake tables in `outputs/fixture/` for testing |
 | 1 | Jovie | `python -m src.prepare_data` | `outputs/modelling/train.csv`, `test.csv` |
 | 2 | Galvin | `python -m src.validation` | `outputs/validation/folds.csv` |
 | 3 | Anthony | `python -m src.models` | `outputs/predictions/predictions.csv` |
 | 4 | Galvin | `python -m src.evaluate` | `outputs/evaluation/metrics.csv` |
 
-Steps 2–4 accept `--fixture` to run on the fake data before the real tables exist.
-Numbers from the fixture never go into the report.
+Every step runs on the real NHTS data. Model choice and tuning use the Train folds only;
+the Test table stays locked until the chosen model is written down.
 
 ## Team rules
 

@@ -62,4 +62,3 @@ If a method cannot beat that, it is not useful. The methods (from the proposal):
 | MAE | Mean absolute error: average of the minutes we are off by | Off by 5, 0, 5 → MAE 3.33 minutes |
 | Survey weight | How many real US trips one survey trip represents | `trip_weight` (`WTTRDFIN5D`) |
 | Imputation | Filling missing values with a rule learned from data | Must be learned inside each fold |
-| Fixture | Small fake data with the right format, for testing code | `outputs/fixture/` — never in the report |

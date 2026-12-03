@@ -13,8 +13,8 @@ compared with always guessing the median?
 
 ## Already done for you
 
-- `python -m src.make_fixture` creates fake Train data **and fake folds**, so you can start
-  now. Run your script with `python -m src.models --fixture`.
+- `python -m src.prepare_data` and `python -m src.validation` build the real Train table
+  and folds. Run your script with `python -m src.models`.
 - `contract.load_modelling_table()` gives the rows to model; `contract.PREDICTORS` lists the
   predictors; `contract.check_predictions()` checks your output.
 
@@ -34,8 +34,7 @@ compared with always guessing the median?
 4. **Gamma regression (proposal).** Log link. It predicts the conditional **mean**, not the
    median; say so. Fit it on positive durations only and record how many 0-minute rows were
    left out of each fit, but still predict every trip in the held-out fold.
-5. **Write and check:** `python -m src.models --fixture`, then on real data once Jovie's
-   tables and Galvin's folds exist. `python -m pytest` must pass.
+5. **Write and check:** `python -m src.models` on the real Train table and folds. `python -m pytest` must pass.
 6. **Pull request** with the command, 5 trips showing actual and predictions for each
    method, and a short explanation of the difference between baseline, median regression
    and Gamma.

@@ -1,7 +1,7 @@
 # Integration: how the parts are joined
 
-Each part is built and tested alone on fake data first. "Integration" is the moment
-real outputs from one person become the inputs of the next. `python -m src.status` shows
+Each part runs on the real data. "Integration" is the moment
+the outputs from one person become the inputs of the next. `python -m src.status` shows
 what is pending at any time.
 
 ## Important: outputs are local

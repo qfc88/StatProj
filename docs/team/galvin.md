@@ -12,9 +12,8 @@ had already seen. Your checks make the comparison honest.
 
 ## Already done for you
 
-- `python -m src.make_fixture` creates fake Train data and **fake predictions** from two
-  fake models, so you can build and test both scripts now
-  (`python -m src.validation --fixture`, `python -m src.evaluate --fixture`).
+- `python -m src.prepare_data` builds the real Train table; run `python -m src.validation`,
+  then `python -m src.evaluate` once `src.models` has written predictions.
 - `contract.check_folds()` and `contract.check_predictions()` check the formats.
 - The metrics are fixed in `CONTRACT.md`, section 7 (primary: unweighted MAE).
 

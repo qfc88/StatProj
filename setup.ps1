@@ -1,6 +1,6 @@
 # One-time setup for Windows.
 # Run:  powershell -ExecutionPolicy Bypass -File setup.ps1   (or double-click setup.cmd)
-# Creates .venv, installs requirements.txt, builds the fake fixture and runs the checks.
+# Creates .venv, installs requirements.txt, builds the real modelling tables and runs the checks.
 
 $ErrorActionPreference = "Continue"   # each step checks $LASTEXITCODE instead
 Set-Location -Path $PSScriptRoot
@@ -54,8 +54,9 @@ if ($missing.Count -gt 0) {
     Write-Host "All 8 data files are present in Data/."
 }
 
-Write-Host "Building the fake test data and running the checks ..."
-& $venvPython -m src.make_fixture
+Write-Host "Building the modelling tables from Data/ and running the checks ..."
+& $venvPython -m src.prepare_data
+if ($LASTEXITCODE -ne 0) { Write-Host "Building the modelling tables failed. Copy the output above and ask the team." -ForegroundColor Red; exit 1 }
 & $venvPython -m pytest -q
 if ($LASTEXITCODE -ne 0) { Write-Host "Some checks failed. Copy the output above and ask the team." -ForegroundColor Red; exit 1 }
 

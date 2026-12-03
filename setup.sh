@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # One-time setup for macOS and Linux:  bash setup.sh
-# Creates .venv, installs requirements.txt, builds the fake fixture and runs the checks.
+# Creates .venv, installs requirements.txt, builds the real modelling tables and runs the checks.
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -41,8 +41,8 @@ else
     echo "All 8 data files are present in Data/."
 fi
 
-echo "Building the fake test data and running the checks ..."
-"$VENV_PYTHON" -m src.make_fixture
+echo "Building the modelling tables from Data/ and running the checks ..."
+"$VENV_PYTHON" -m src.prepare_data
 "$VENV_PYTHON" -m pytest -q
 
 echo ""

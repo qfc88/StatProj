@@ -1,8 +1,7 @@
 # Team contract: shared file formats
 
-This file fixes the formats that connect the three parts of the modelling work. Each
-person can build and test their part on the fake data (fixture) before the real tables
-exist. **Change this file only through a dedicated pull request that the whole team
+This file fixes the formats that connect the three parts of the modelling work. All steps
+run on the real NHTS tables. **Change this file only through a dedicated pull request that the whole team
 reviews.** The checks in `src/contract.py` implement every rule below. Run them before
 handing a file to someone else.
 
@@ -13,7 +12,7 @@ handing a file to someone else.
 | Data preparation | Jovie | `src/prepare_data.py` | `Data/` (raw NHTS files) | `outputs/modelling/train.csv`, `outputs/modelling/test.csv` |
 | Validation and scoring | Galvin | `src/validation.py`, `src/evaluate.py` | modelling tables, predictions | `outputs/validation/folds.csv`, `outputs/evaluation/*.csv` |
 | Models | Anthony | `src/models.py` | modelling Train table, folds | `outputs/predictions/predictions.csv` |
-| Shared contract | Whole team | `CONTRACT.md`, `src/contract.py`, `src/paths.py`, `src/make_fixture.py` | | |
+| Shared contract | Whole team | `CONTRACT.md`, `src/contract.py`, `src/paths.py` | | |
 
 `outputs/` is not committed to Git. Every file in it is rebuilt by the scripts.
 
@@ -28,10 +27,6 @@ Data/ --prepare_data--> modelling/train.csv, test.csv
                                   |
                         evaluate --> evaluation/metrics.csv
 ```
-
-The fixture has the same structure under `outputs/fixture/`. It is built by
-`python -m src.make_fixture`. Fixture IDs start with `FAKE`. **Numbers computed from the
-fixture are only for testing code and never go into the report.**
 
 ## 3. Study scope (decided before modelling)
 

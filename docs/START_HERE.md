@@ -25,7 +25,7 @@ this folder:
 | macOS / Linux | `bash setup.sh` |
 
 The script creates a private Python environment in `.venv/`, installs the libraries from
-`requirements.txt`, builds fake test data and runs the checks. It ends with
+`requirements.txt`, builds the modelling tables from `Data/` and runs the checks. It ends with
 `... passed` when everything works. Each time you open a new terminal, activate the
 environment:
 
@@ -64,8 +64,7 @@ this file, your file in `docs/team/` and `CONTRACT.md`, then paste the message a
 | Anthony | Build the prediction methods | `docs/team/anthony.md` |
 | Galvin | Split for fair testing, score the methods, final check | `docs/team/galvin.md` |
 
-You can start today: everyone can work on **fake data** first (`python -m src.make_fixture`)
-because the shared formats are fixed in `CONTRACT.md`.
+Every step runs on the real data in `Data/`; the shared formats are fixed in `CONTRACT.md`.
 
 ## 5. Daily workflow
 

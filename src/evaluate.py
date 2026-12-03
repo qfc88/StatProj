@@ -1,14 +1,11 @@
 """Scoring (owner: Galvin).
 
     python -m src.evaluate             # real predictions
-    python -m src.evaluate --fixture   # fake data
 
 Goal: score out-of-fold predictions with the metrics fixed in CONTRACT.md, section 7,
 and write outputs/evaluation/metrics.csv. Check first with a hand-worked example:
 actual [10, 20, 30] and prediction [15, 20, 25] give MAE = 10/3 minutes.
 """
-
-import argparse
 
 import pandas as pd
 
@@ -21,8 +18,8 @@ def score(predictions: pd.DataFrame, modelling_train: pd.DataFrame) -> pd.DataFr
     raise NotImplementedError("Galvin: implement score()")
 
 
-def main(fixture: bool) -> None:
-    paths = output_paths(fixture)
+def main() -> None:
+    paths = output_paths()
     train = contract.load_modelling_table(paths["train"])
     folds = contract.read_csv(paths["folds"])
     predictions = contract.read_csv(paths["predictions"])
@@ -35,6 +32,4 @@ def main(fixture: bool) -> None:
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--fixture", action="store_true", help="use the fake data in outputs/fixture")
-    main(parser.parse_args().fixture)
+    main()

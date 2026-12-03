@@ -19,14 +19,13 @@ Anthony  train.csv + folds.csv ──► outputs/predictions/predictions.csv
 Galvin   predictions.csv ──► outputs/evaluation/metrics.csv  (then Test, once, at the end)
 ```
 
-Everyone can start immediately on fake data: `python -m src.make_fixture`, then use
-`--fixture` with your script.
+Every script runs on the real data, in the order of the README run table.
 
 ## Milestones
 
 | Milestone | Done when |
 |---|---|
-| M1 Code runs on fake data | All four scripts run with `--fixture` (or on raw data for Jovie) and `python -m pytest` passes |
+| M1 Code runs | All four scripts run on the real data and `python -m pytest` passes |
 | M2 Real tables | Jovie's tables pass the checks and reproduce the counts and fingerprint in `CONTRACT.md` |
 | M3 First comparison | Baseline vs median regression scored on the real folds, in minutes |
 | M4 Model chosen | All methods scored; the team writes down the chosen model **before** Test |

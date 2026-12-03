@@ -61,9 +61,9 @@ def _mtime(path):
     return path.stat().st_mtime if path.exists() else None
 
 
-def output_state(fixture: bool) -> dict:
+def output_state() -> dict:
     """Existence, validity and freshness of each output file."""
-    paths = output_paths(fixture)
+    paths = output_paths()
     state = {"paths": paths, "problems": []}
     train = test = folds = None
     try:
@@ -118,9 +118,9 @@ def pending_items(done: dict, real: dict) -> dict:
         steps["jovie"].append("Done for real data. Open/finish the pull request and review Anthony's work.")
 
     if not done["make_folds"]:
-        steps["galvin"].append("Write make_folds() in src/validation.py; test with --fixture.")
+        steps["galvin"].append("Write make_folds() in src/validation.py.")
     elif not has_train:
-        steps["galvin"].append("Waiting for real train.csv (Jovie). Meanwhile test with: python -m src.validation --fixture")
+        steps["galvin"].append("Run first: python -m src.prepare_data   (real train.csv)")
     elif not real.get("folds_ok"):
         steps["galvin"].append("Run: python -m src.validation   (real folds)")
     if not done["score"]:
@@ -129,9 +129,9 @@ def pending_items(done: dict, real: dict) -> dict:
         steps["galvin"].append("Run: python -m src.evaluate   (score real predictions)")
 
     if not done["models"]:
-        steps["anthony"].append("Write predict_out_of_fold() in src/models.py, starting with baseline_median; test with --fixture.")
+        steps["anthony"].append("Write predict_out_of_fold() in src/models.py, starting with baseline_median.")
     elif not real.get("folds_ok"):
-        steps["anthony"].append("Waiting for real folds.csv (Galvin). Meanwhile test with: python -m src.models --fixture")
+        steps["anthony"].append("Run first: python -m src.validation   (real folds.csv)")
     elif not real.get("models"):
         steps["anthony"].append("Run: python -m src.models   (real out-of-fold predictions)")
     else:
@@ -162,17 +162,14 @@ def main(name=None) -> None:
     for part, (owner, path, fn) in PARTS.items():
         print(f"  {owner:8s} {path + '::' + fn:46s} {'written' if done[part] else 'stub (not written yet)'}")
 
-    fixture = output_state(fixture=True)
-    real = output_state(fixture=False)
-    print("\nFake data (outputs/fixture): " + ("present" if fixture["paths"]["train"].exists()
-                                              else "missing -> run: python -m src.make_fixture"))
-    print("Real outputs on this computer (outputs/):")
+    real = output_state()
+    print("\nReal outputs on this computer (outputs/):")
     print(f"  train/test tables : {'%s / %s trips, %s modelling rows' % (real['train_trips'], real['test_trips'], real['modelling_rows']) if 'train_trips' in real else 'not built'}"
           + (f", fingerprint {'OK' if real['fingerprint_ok'] else 'DIFFERS'}" if 'train_trips' in real else ""))
     print(f"  folds             : {'valid' if real.get('folds_ok') else 'not built'}")
     print(f"  predictions       : {', '.join(real['models']) if real.get('models') else 'not built'}")
     print(f"  metrics           : {'present' if real.get('metrics_exists') else 'not built'}")
-    for problem in fixture["problems"] + real["problems"]:
+    for problem in real["problems"]:
         print(f"  PROBLEM: {problem}")
 
     steps = pending_items(done, real)
@@ -183,7 +180,7 @@ def main(name=None) -> None:
     if member and member not in steps:
         print(f"  Name '{name}' is not in docs/team/README.md. Ask which part this member works on.")
     print("\nReminders: Test stays locked until the chosen model is written down. "
-          "Fixture numbers are fake. Never change a rule to match a number.")
+          "Never change a rule to match a number.")
 
 
 if __name__ == "__main__":
