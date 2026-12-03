@@ -61,6 +61,7 @@ Run every command from the repository root with the environment activated.
 | 4 | Galvin | `python -m src.evaluate` | `outputs/evaluation/metrics.csv`, `mae_differences.csv` |
 | 5 | Galvin | `python -m src.diagnostics` | `outputs/evaluation/residuals_by_*.csv`, `figures/*.png` |
 | 6 | Galvin, **once** | `python -m src.score_test` | `outputs/evaluation/test_metrics.csv`, `test_mae_differences.csv` |
+| 7 | anyone | `python -m src.report_tables` | `docs/RESULTS.md` (committed copy of the result tables) |
 
 Every step runs on the real NHTS data. Model choice and tuning use the Train folds only;
 the Test table stays locked until the chosen model is written down (`docs/MODEL_CHOICE.md`).
