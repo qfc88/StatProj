@@ -13,8 +13,8 @@
 \title{\vspace{-1.2cm}Predicting weekday commute duration before departure:\\
 household-grouped evaluation of median regression and gradient-boosted trees\\
 on the 2022 NextGen National Household Travel Survey}
-\author{Team 1 (LS03) --- [Full names and student IDs]\\
-\small 42.510 Statistical Learning for Data Science, 2026}
+\author{Pham Hang Anh Tuan (1012639) \and Tran Quang Phuoc (1012617) \and Nguyen Thi Thuy (1012634) \and Nguyen Vu Lam Tung (1012630)\\[4pt]
+\small Team 1 (LS03), 42.510 Statistical Learning for Data Science, 2026}
 \date{}
 
 \begin{document}
@@ -33,9 +33,9 @@ Commute duration is a direct measure of access to jobs and of transport-system p
 \textbf{Target.} The unit is one trip (\code{TDCASEID}). The outcome is reported trip duration \code{TRVLCMIN} in minutes. Because the distribution is right-skewed (training median 20, mean 26.9, 90th percentile 50, maximum 480 minutes) and 88.2\% of reported durations are multiples of five minutes, we estimate the \emph{conditional median}, which is robust to a few extreme reports and matches the primary metric (MAE is minimised by the median). Claims are predictive and associational only; nothing here says that changing mode or residence would change anyone's commute.
 
 \section{Data curation}
-\textbf{Source.} Federal Highway Administration, 2022 NextGen NHTS, public-use CSV files V2.1 (Trip and Person tables) \cite{fhwa2022}, \url{https://nhts.ornl.gov}, downloaded April 2025 and committed unchanged in \code{Data/} as the frozen raw snapshot, with the official codebook and citation. The files are public-use releases of the U.S.\ Department of Transportation and contain no names or addresses; we publish no record-level output and attempt no re-identification.
+\textbf{Source.} Federal Highway Administration, 2022 NextGen NHTS, public-use CSV files V2.1 (Trip and Person tables) \cite{fhwa2022}, \url{https://nhts.ornl.gov}, downloaded in April 2025 and archived unchanged, with the official codebook, as the frozen raw snapshot of this study. The files are public-use releases of the U.S.\ Department of Transportation and contain no names or addresses; we publish no record-level output and attempt no re-identification.
 
-\textbf{Population and construction.} Target population: weekday home-based work trips by U.S.\ adults in 2022. All steps are scripted (\code{src/prepare\_data.py}) and checked against expected counts (Table~\ref{tab:flow}). Weekday means Monday--Friday by calendar day (\code{TRAVDAY} 02--06); we did not use the survey's weekend flag, which classes Friday trips after 18:00 as weekend. Home-based work means \code{TRIPPURP}~=~01; direction is derived from \code{WHYFROM}/\code{WHYTO} (home $\to$ work or work $\to$ home). The household split was made on the 4,393 trips \emph{before} narrowing the mode scope or removing missing targets, so that no exclusion rule can depend on test outcomes; its household list is verified by a fingerprint stored in \code{CONTRACT.md}.
+\textbf{Population and construction.} Target population: weekday home-based work trips by U.S.\ adults in 2022. Every step is scripted and checked against expected counts fixed in advance (Table~\ref{tab:flow}). Weekday means Monday--Friday by calendar day (\code{TRAVDAY} 02--06); we did not use the survey's weekend flag, which classes Friday trips after 18:00 as weekend. Home-based work means \code{TRIPPURP}~=~01; direction is derived from \code{WHYFROM}/\code{WHYTO} (home $\to$ work or work $\to$ home). The household split was made on the 4,393 trips \emph{before} narrowing the mode scope or removing missing targets, so that no exclusion rule can depend on test outcomes; a hash of the training household list is recorded, so the split can be verified on any machine.
 
 \begin{table}[h]
 \centering\small
@@ -55,14 +55,14 @@ Home-based work trips (study sample; 2,415 people, 1,943 households) & 4,393 \\
 \end{tabular}
 \end{table}
 
-\textbf{Variables} (dictionary in Appendix~A). Distance is the Person-table great-circle distance from home to the primary workplace (\code{GCDWORK}), joined on household and person identifiers (every trip matched). Mode \code{TRPTRANS} is grouped into car/van/SUV/pickup, public transit, walk and bike as in the proposal; 39 trips in other modes (29 Train, 10 Test) are kept with a flag but are outside the model. Departure time comes from \code{STRTTIME}; residential context from \code{URBRUR}. Realised trip miles (\code{TRPMILES}) and arrival time (\code{ENDTIME}) are never read by the modelling code, because they are known only after the trip.
+\textbf{Variables} (dictionary in Appendix~A). Distance is the Person-table great-circle distance from home to the primary workplace (\code{GCDWORK}), joined on household and person identifiers (every trip matched). Mode \code{TRPTRANS} is grouped into car/van/SUV/pickup, public transit, walk and bike as in the proposal; 39 trips in other modes (29 Train, 10 Test) are kept with a flag but are outside the model. Departure time comes from \code{STRTTIME}; residential context from \code{URBRUR}. Realised trip miles (\code{TRPMILES}) and arrival time (\code{ENDTIME}) are never read in the analysis, because they are known only after the trip.
 
-\textbf{Quality checks.} A contract module checks every table: unique trip identifiers (no duplicates found), allowed codes only, positive weights, consistent missing-value statuses. \emph{Missingness:} home--work distance is missing for 474 of 4,393 trips (10.8\%; 136 ``appropriate skip'', 338 ``not ascertained''); these trips are kept, with a distance-status indicator and fold-internal median imputation. Three training trips lack both duration and start time and are excluded as unlabelled. \emph{Outliers:} extreme durations are reported values, not coding errors we can verify, so they are kept; their influence is examined in Section~5. \emph{Measurement error:} durations are self-reported and heaped at multiples of five; \code{GCDWORK} is straight-line distance to the \emph{primary} workplace, not the route of the trip; \code{TRPTRANS} is the mode actually used, which we treat as known before departure for habitual commuters.
+\textbf{Quality checks.} Automated checks run on every analysis table: unique trip identifiers (no duplicates found), allowed codes only, positive weights, consistent missing-value statuses. \emph{Missingness:} home--work distance is missing for 474 of 4,393 trips (10.8\%; 136 ``appropriate skip'', 338 ``not ascertained''); these trips are kept, with a distance-status indicator and fold-internal median imputation. Three training trips lack both duration and start time and are excluded as unlabelled. \emph{Outliers:} extreme durations are reported values, not coding errors we can verify, so they are kept; their influence is examined in Section~5. \emph{Measurement error:} durations are self-reported and heaped at multiples of five; \code{GCDWORK} is straight-line distance to the \emph{primary} workplace, not the route of the trip; \code{TRPTRANS} is the mode actually used, which we treat as known before departure for habitual commuters.
 
 \textbf{Sampling and representativeness.} The NHTS is a probability sample with trip weights (\code{WTTRDFIN5D}). We use the weights for weighted metrics only, always beside unweighted counts, never as a predictor. Weights vary widely (largest/median $\approx$ 40), so the Kish effective sample size \cite{kish1965} of the training rows is 1,435 rather than 3,484. The data are strongly imbalanced by mode: 95.1\% of training trips are by car, 2.4\% walk, 1.9\% transit and 0.7\% bike (84, 65 and 23 trips). Groups under 100 trips are reported descriptively only.
 
 \section{Methods and validation}
-\textbf{Validation design.} Trips of one household share people, homes and schedules, and the intended use is prediction for \emph{new} households. We therefore (i) held out 20\% of households as a test set, untouched until the model choice was written down (\code{docs/MODEL\_CHOICE.md}, committed before scoring), and (ii) compared models with 5-fold cross-validation grouped by household inside Train, stratified by mode so every fold contains the rare modes. Every learned step---median distance for imputation, scaling, model fit and tree tuning---is fitted on the training part of each fold only.
+\textbf{Validation design.} Trips of one household share people, homes and schedules, and the intended use is prediction for \emph{new} households. We therefore (i) held out 20\% of households as a test set, untouched until the chosen model, inputs, tuning grid and metrics had been written down in a dated, version-controlled record, and (ii) compared models with 5-fold cross-validation grouped by household inside Train, stratified by mode so every fold contains the rare modes. Every learned step---median distance for imputation, scaling, model fit and tree tuning---is fitted on the training part of each fold only.
 
 \textbf{Inputs.} The same six predictors feed every model: $\log(1+\text{miles})$ (the first miles add more time than later ones and very large distances do not dominate a linear fit), distance status, mode, departure time as $\sin$/$\cos$ of the clock angle at one and two cycles per day (23:59 lies next to 00:00, and two harmonics allow morning and evening peaks), direction and residential context, one-hot coded. The linear models add log-distance $\times$ mode, because a mile on foot or by transit takes longer than a mile by car.
 
@@ -131,12 +131,12 @@ Gamma, log link (mean; CV only) & 10.07 & --- & 10.60 & --- & --- & --- & $-0.09
 \textbf{Next step.} Replace straight-line distance with network distance or travel-time skims, pool several NHTS waves or oversampled regional add-ons to obtain enough transit and active trips, and use the survey's replicate weights for design-based intervals.
 
 \section{Reproducibility and contributions}
-Code, raw data snapshot, figures and this report: repository \url{https://github.com/qfc88/StatProj}. From the raw files, \code{python -m src.prepare\_data}, \code{src.validation}, \code{src.models}, \code{src.evaluate}, \code{src.diagnostics}, \code{src.score\_test} (once), \code{src.report\_numbers} and \code{src.report\_tables} regenerate every table and figure; \code{pytest} runs 17 checks. All numbers above are copied from \code{docs/RESULTS.md}, which is generated from the output files.
+\textbf{Code and data availability.} The raw data snapshot, analysis code, figures and the source of this report are available at \url{https://github.com/qfc88/StatProj}. A single ordered sequence of Python scripts, listed in the repository's README, rebuilds the analysis tables from the raw files and regenerates every table and figure in this paper without manual steps; automated tests check the expected sample counts, the household split and the scoring functions. The numerical results reported here are taken from tables generated by that code.
 
-\textbf{Contributions} [to be confirmed by the team]. \emph{Team lead:} question, proposal, EDA notebook, data contract, validation and scoring pipeline, diagnostics, test scoring and report. \emph{Jovie:} data preparation script (filters, household split, distance join, recodes). \emph{Anthony:} first modelling implementation. \emph{Galvin:} [contribution]. All members reviewed the question, code and results.
+\textbf{Contributions} [to be confirmed by the team]. \emph{Tran Quang Phuoc:} research question, proposal, exploratory data analysis, data specification, validation and scoring pipeline, diagnostics, test evaluation and report. \emph{[Name]:} data preparation (study filters, household split, distance join, recoding). \emph{[Name]:} first modelling implementation. \emph{[Name]:} [contribution]. All members reviewed the question, code and results.
 
 \section*{AI-use disclosure}
-Claude (Anthropic) via Claude Code, and Codex (OpenAI), were used to draft and debug code, data-dictionary entries, documentation and the prose of this report. Every session is logged in \code{AI\_USE.md} with dates, purposes, representative prompts and checks. All generated code was run on the real data and checked against expected counts, hand-computed examples and unit tests; every number in this report comes from code output. The team takes full responsibility for the content.
+Claude (Anthropic) via Claude Code, and Codex (OpenAI), were used to draft and debug code, data-dictionary entries, documentation and the prose of this report. Every session is recorded in an AI-use log in the repository, with dates, purposes, representative prompts and checks. All generated code was run on the real data and checked against expected counts, hand-computed examples and unit tests; every number in this report comes from code output. The team takes full responsibility for the content.
 
 \begin{thebibliography}{9}\small
 \bibitem{fhwa2022} Federal Highway Administration (2022). \emph{2022 NextGen National Household Travel Survey Core Data}, Version 2.1. U.S.\ Department of Transportation, Washington, DC. \url{http://nhts.ornl.gov}.
@@ -155,17 +155,17 @@ Claude (Anthropic) via Claude Code, and Codex (OpenAI), were used to draft and d
 \centering\small
 \begin{tabular}{p{3.4cm}p{2.9cm}p{9.4cm}}
 \toprule
-Analysis column & Source & Definition and recode \\
+Variable & NHTS source & Definition and recode \\
 \midrule
-\code{duration\_min} & Trip \code{TRVLCMIN} & Reported trip duration, minutes; $-9$ (not ascertained) $\to$ missing. Target. \\
-\code{distance\_miles} & Person \code{GCDWORK} & Great-circle miles from home to primary workplace; filled only when recorded. \\
-\code{distance\_status} & Person \code{GCDWORK} & recorded / appropriate\_skip ($-1$) / not\_ascertained ($-9$). \\
-\code{mode\_group} & Trip \code{TRPTRANS} & 01--04 car/van/SUV/pickup; 08, 10--12 public transit; 20 walk; 18 bike; 07, 16, 17, 21 other (outside model). \\
-\code{departure\_minute} & Trip \code{STRTTIME} & HHMM $\to$ minutes after midnight (0--1439). \\
-\code{direction} & Trip \code{WHYFROM}, \code{WHYTO} & home\_to\_work (from 01/02 to 03--05) or work\_to\_home (reverse). \\
-\code{residential\_context} & Trip \code{URBRUR} & 01 urban, 02 rural. \\
-\code{trip\_weight} & Trip \code{WTTRDFIN5D} & Five-day trip weight; weighted metrics only. \\
-\code{HOUSEID}, \code{TDCASEID} & Trip & Household and trip identifiers; used for splitting and joins, never as predictors. \\
+Duration (target) & Trip \code{TRVLCMIN} & Reported trip duration, minutes; $-9$ (not ascertained) $\to$ missing. \\
+Distance & Person \code{GCDWORK} & Great-circle miles from home to primary workplace; used only when recorded. \\
+Distance status & Person \code{GCDWORK} & Recorded / appropriate skip ($-1$) / not ascertained ($-9$). \\
+Mode group & Trip \code{TRPTRANS} & 01--04 car/van/SUV/pickup; 08, 10--12 public transit; 20 walk; 18 bike; 07, 16, 17, 21 other (outside model). \\
+Departure time & Trip \code{STRTTIME} & HHMM $\to$ minutes after midnight (0--1439). \\
+Direction & Trip \code{WHYFROM}, \code{WHYTO} & Home to work (from 01/02 to 03--05) or work to home (reverse). \\
+Residential context & Trip \code{URBRUR} & 01 urban, 02 rural. \\
+Trip weight & Trip \code{WTTRDFIN5D} & Five-day trip weight; weighted metrics only. \\
+Identifiers & Trip \code{HOUSEID}, \code{TDCASEID} & Household and trip; used for splitting and joins, never as predictors. \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -210,6 +210,6 @@ Rural & 720 & 15.01 & 10.18 & 9.53 & 216 & 19.82 & 16.47 & 15.82 \\
 \bottomrule
 \end{tabular}
 \end{table}
-$^*$Fewer than 100 trips: descriptive only. Weighted metrics, median and 90th-percentile errors: \code{docs/RESULTS.md}.
+$^*$Fewer than 100 trips: descriptive only. Weighted metrics and median and 90th-percentile errors for every group are in the repository's results tables.
 
 \end{document}
