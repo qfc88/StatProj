@@ -141,6 +141,33 @@ def large_errors(predictions: pd.DataFrame, table: pd.DataFrame, partition: str)
     return pd.DataFrame(rows)
 
 
+def tree_gain_by_band(train: pd.DataFrame, predictions: pd.DataFrame) -> pd.DataFrame:
+    """Where the tree's lower out-of-fold error comes from: total and per-trip gain by band,
+    with a paired household bootstrap interval of the MAE difference within each band."""
+    from src.diagnostics import DISTANCE_BINS, DISTANCE_LABELS
+    from src.evaluate import bootstrap_mae_differences
+    pair = predictions[predictions["model"].isin(["median_regression", "tree_median"])]
+    trips = train[["TDCASEID", "distance_miles"]].copy()
+    trips["band"] = pd.cut(trips["distance_miles"], DISTANCE_BINS, labels=DISTANCE_LABELS)
+    trips["band"] = trips["band"].cat.add_categories("missing").fillna("missing").astype(str)
+    trips.loc[trips["distance_miles"] > 20, "band_group"] = "over_20"
+    errors = pair.merge(train[["TDCASEID", contract.TARGET]], on="TDCASEID")
+    errors["abs_error"] = (errors["prediction_min"] - errors[contract.TARGET]).abs()
+    wide = errors.pivot(index="TDCASEID", columns="model", values="abs_error").reset_index().merge(trips, on="TDCASEID")
+    total_gain = (wide["median_regression"] - wide["tree_median"]).sum()
+    rows = []
+    for band, ids in [*wide.groupby("band")["TDCASEID"], ("over_20 (20-50 and >50)", wide.loc[wide["distance_miles"] > 20, "TDCASEID"])]:
+        part = wide[wide["TDCASEID"].isin(ids)]
+        gain = (part["median_regression"] - part["tree_median"]).sum()
+        ci = bootstrap_mae_differences(pair[pair["TDCASEID"].isin(ids)], train,
+                                       [("tree_median", "median_regression")], n_resamples=2000)
+        rows.append({"band": band, "n_trips": len(part), "total_gain_min": gain,
+                     "share_of_total_gain": gain / total_gain, "gain_per_trip": gain / len(part),
+                     "tree_minus_main_mae": float(ci["mae_difference"].iloc[0]),
+                     "ci_low_95": float(ci["ci_low_95"].iloc[0]), "ci_high_95": float(ci["ci_high_95"].iloc[0])})
+    return pd.DataFrame(rows)
+
+
 def main() -> None:
     paths = output_paths()
     out = paths["metrics"].parent
@@ -153,6 +180,7 @@ def main() -> None:
         "data_facts.csv": data_facts(train),
         "coefficients.csv": coefficients(train),
         "failure_cases.csv": failure_cases(train, predictions),
+        "tree_gain_by_band.csv": tree_gain_by_band(train, predictions),
         "test_by_context.csv": test_by_context(test, contract.read_csv(out / "test_predictions.csv")),
         "large_errors.csv": pd.concat([
             large_errors(predictions, train, "train_out_of_fold"),

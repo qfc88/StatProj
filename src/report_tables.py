@@ -82,6 +82,7 @@ def main() -> None:
         ("coefficients.csv", "Median regression on all Train rows, household bootstrap 95% interval (200 resamples)"),
         ("sensitivity.csv", "Sensitivity of out-of-fold MAE to design decisions (Train)"),
         ("failure_cases.csv", "Out-of-fold errors by home-work distance band (Train)"),
+        ("tree_gain_by_band.csv", "Where the tree's lower out-of-fold error comes from, by distance band (Train)"),
         ("large_errors.csv", "Trips with an absolute error above 60 minutes"),
         ("test_by_context.csv", "Test errors by residential context and distance band (descriptive, post hoc)"),
     ]

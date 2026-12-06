@@ -213,6 +213,20 @@ Model choice was written down in `docs/MODEL_CHOICE.md` before Test was scored.
 | tree_median | >100 | 13 | 45.61 | -0.60 | 30.00 |
 | tree_median | missing | 357 | 16.66 | -0.79 | 24.00 |
 
+### Where the tree's lower out-of-fold error comes from, by distance band (Train)
+
+| band | n_trips | total_gain_min | share_of_total_gain | gain_per_trip | tree_minus_main_mae | ci_low_95 | ci_high_95 |
+|---|---|---|---|---|---|---|---|
+| 0-1 | 323 | 608.39 | 0.37 | 1.88 | -1.88 | -2.69 | -1.14 |
+| 1-3 | 615 | 267.39 | 0.16 | 0.43 | -0.43 | -0.73 | -0.18 |
+| 10-20 | 668 | -93.31 | -0.06 | -0.14 | 0.14 | -0.13 | 0.40 |
+| 20-50 | 299 | 289.21 | 0.17 | 0.97 | -0.97 | -2.26 | 0.41 |
+| 3-6 | 606 | 249.88 | 0.15 | 0.41 | -0.41 | -0.69 | -0.14 |
+| 6-10 | 580 | 26.16 | 0.02 | 0.05 | -0.05 | -0.26 | 0.19 |
+| >50 | 36 | 326.89 | 0.20 | 9.08 | -9.08 | -16.19 | -2.24 |
+| missing | 357 | -14.65 | -0.01 | -0.04 | 0.04 | -0.41 | 0.51 |
+| over_20 (20-50 and >50) | 335 | 616.10 | 0.37 | 1.84 | -1.84 | -3.16 | -0.44 |
+
 ### Trips with an absolute error above 60 minutes
 
 | partition | model | residential_context | n_trips | n_error_over_60 | share_of_error_sum | mae | mae_without_them |
