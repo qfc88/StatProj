@@ -171,7 +171,10 @@
 ## 2026-12-04 - Claude Code (Anthropic; Claude Opus 5.5) - Tran Quang Phuoc, report draft
 
 - Purpose: Draft the final report (English, LaTeX, `report/report.tex` and PDF) against the course rubric, and compute the supporting numbers it needs.
-- Representative prompts: "viết paper bằng tiếng anh, đọc lại rubrics" [write the paper in English; re-read the rubric]; "với dạng viết có path như src/prepare_data.py, không phải là chuẩn của viết báo" [writing file paths such as src/prepare_data.py is not standard for a paper].
+- Representative requests (paraphrased from the Vietnamese originals):
+  - Draft the final report in English, re-reading the course rubric so that the report follows its required sections and page limit.
+  - Revise the draft to the conventions of academic writing: remove file paths and script names from the main text and describe the pipeline in prose.
+  - Correct the layout of the title and author block.
 - Material AI-generated content: `src/report_numbers.py` (median-regression coefficients with household bootstrap intervals, sensitivity checks, failure cases by distance, large-error analysis, data facts, post-hoc Test breakdown by residential context); supporting-table section of `src/report_tables.py`; the full report text, tables and appendix.
 - Checks: every number in the report was copied from `docs/RESULTS.md` or printed script output and cross-checked by hand; two hand-off figures that could not be reproduced (trip-level folds "9.47 vs 9.95") were replaced by the recomputed values (median regression 9.54, tree 8.92). References limited to well-known sources (FHWA citation file in `Data/`, Koenker & Bassett 1978, Koenker 2005, Friedman 2001, McCullagh & Nelder 1989, Pedregosa et al. 2011, Kish 1965); the team should verify each before submission. Main text checked to fit within six A4 pages at 11 pt. `pytest` 17 passed.
 - Scope: the Test breakdown is descriptive and post hoc; the locked model and settings were not changed. Author names, student IDs and contributions were supplied by the team and entered on 2026-12-04.
